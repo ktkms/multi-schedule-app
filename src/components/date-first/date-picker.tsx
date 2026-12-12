@@ -86,7 +86,7 @@ export default function DateFirstDatePicker({
         <input
           id={monthId}
           type="month"
-          className="input w-40"
+          className="input border-base-300 w-40 rounded-xl text-center font-semibold shadow-none"
           value={month}
           disabled={drag.isDragging}
           min="0001-01"
@@ -127,7 +127,7 @@ export default function DateFirstDatePicker({
               type="button"
               {...drag.getCellProps(date, { disabled })}
               data-testid={`candidate-date-${date}`}
-              className={`btn touch-none px-0 ${selected ? 'btn-primary' : 'btn-ghost'}`}
+              className={`btn min-h-11 touch-none rounded-xl border-none px-0 tabular-nums shadow-none ${selected ? 'btn-primary' : 'btn-ghost'}`}
               aria-pressed={selected}
               aria-label={`${candidateDayLabel(date)}${registered ? ' 追加済み' : ''}`}
               disabled={disabled}

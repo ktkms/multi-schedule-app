@@ -79,21 +79,39 @@ function DayResults({
       </button>
     </div>
   );
-  if (!details)
+  if (!details && error)
     return (
-      <div className="space-y-3 py-3" aria-busy={!error}>
-        <ul className="space-y-3">
+      <div className="py-3">
+        <ul className="space-y-3" aria-label="参加者">
           {participants.map((participant) => (
             <li key={participant.id} className="ml-15 break-words font-medium">
               {participant.name}
             </li>
           ))}
         </ul>
-        {failure || (
-          <p role="status" className="text-sm">
-            回答を読み込み中…
-          </p>
+        {failure}
+      </div>
+    );
+  if (!details)
+    return (
+      <div className="py-3" aria-busy={!error}>
+        {!error && (
+          <span role="status" className="sr-only">
+            回答を読み込み中
+          </span>
         )}
+        <ul className="space-y-3">
+          {participants.map((participant) => (
+            <li key={participant.id} className="flex min-h-6 items-start gap-3">
+              <span className="w-12 shrink-0 text-center" aria-hidden="true">
+                <span className="skeleton inline-block h-4 w-4 rounded-sm align-middle" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <span className="break-words font-medium">{participant.name}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
     );
   if (details.length === 0) return <p className="py-3 text-sm">まだ回答はありません。</p>;
@@ -105,7 +123,9 @@ function DayResults({
           .map((row) => (
             <li key={row.id}>
               <div className="flex items-start gap-3">
-                <span className="w-12 shrink-0 text-center">
+                <span
+                  className={`w-12 shrink-0 pt-0.5 text-center text-sm font-semibold ${row.status === 'yes' ? 'text-success' : row.status === 'maybe' ? 'text-warning' : row.status === 'no' ? 'text-error' : 'text-base-content/60'}`}
+                >
                   {row.status === 'yes'
                     ? '○'
                     : row.status === 'maybe'
@@ -145,7 +165,9 @@ function DayResults({
                 )}
               </div>
               {comments.has(row.id) && (
-                <p className="ml-15 mt-2 whitespace-pre-wrap break-words text-sm">{row.comment}</p>
+                <p className="ml-15 border-primary/30 mt-2 whitespace-pre-wrap break-words border-l-2 pl-3 text-sm">
+                  {row.comment}
+                </p>
               )}
             </li>
           ))}
@@ -297,7 +319,7 @@ export default function DateFirstEventView({
     if (status === 'authenticated') void recordEventHistory(item);
   }, [title, token, status]);
   return (
-    <div className="app-page space-y-8" data-testid="date-first-event">
+    <div className="space-y-7 pb-16" data-testid="date-first-event">
       {data.days.some((d) => d.confirmed) && (
         <section aria-label="確定内容" className="space-y-2">
           <h2 className="section-heading">確定した日程</h2>
@@ -350,10 +372,7 @@ export default function DateFirstEventView({
           </p>
         </section>
       )}
-      <section
-        className="surface space-y-4 overflow-visible p-5 sm:p-6"
-        aria-labelledby="date-first-answer-actions"
-      >
+      <section className="space-y-3 overflow-visible" aria-labelledby="date-first-answer-actions">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="section-heading" id="date-first-answer-actions">
             参加予定を入力する
@@ -366,12 +385,15 @@ export default function DateFirstEventView({
             onLinkedParticipantIdChange={setLinkedId}
           />
         </div>
-        <p className="text-sm">
-          {currentKind === 'times'
-            ? '候補の時間に回答してください。日付の回答がある方は、同じ名前の回答を編集してください。'
-            : '参加できる日付を回答してください。'}
-        </p>
-        <div className="flex flex-wrap gap-3" data-testid="date-first-day-actions">
+        {currentKind === 'times' && (
+          <p className="text-base-content/75 text-sm">
+            候補の時間に回答してください。日付の回答がある方は、同じ名前の回答を編集してください。
+          </p>
+        )}
+        <div
+          className="[&_.btn-outline]:border-base-300 [&_.dropdown]:w-auto! max-sm:[&_.dropdown-content]:w-full! flex flex-wrap items-center gap-2 [&>a]:grow sm:[&>a]:grow-0 [&_.btn]:min-h-11 [&_.btn]:rounded-xl [&_.btn]:shadow-none [&_.dropdown>button]:w-full [&_.dropdown]:grow sm:[&_.dropdown]:grow-0"
+          data-testid="date-first-day-actions"
+        >
           {currentKind === 'times' && continuationId ? (
             <a
               className="btn btn-primary"
@@ -593,9 +615,17 @@ export default function DateFirstEventView({
             </summary>
             <div className="mt-3 space-y-4">
               {comparisonLoading && (
-                <p role="status" className="text-sm">
-                  回答を読み込み中…
-                </p>
+                <div className="space-y-3" aria-busy="true">
+                  <span role="status" className="sr-only">
+                    回答を読み込み中
+                  </span>
+                  <div className="flex flex-wrap gap-2" aria-hidden="true">
+                    {data.participants.map((participant) => (
+                      <span key={participant.id} className="skeleton h-9 w-24 rounded" />
+                    ))}
+                  </div>
+                  <span className="skeleton block h-10 w-48 rounded" aria-hidden="true" />
+                </div>
               )}
               {comparisonError && (
                 <div>

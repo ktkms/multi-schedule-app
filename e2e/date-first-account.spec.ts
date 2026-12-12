@@ -112,8 +112,9 @@ test('本人リンク・予定反映の削除確認・正式時間回答の予�
     );
     await day.getByRole('button', { name: /のコメント/ }).click();
     await day.getByRole('textbox').fill('自動回答のコメント');
-    await page.getByLabel(/利用規約/).check();
-    await page.getByTestId('date-first-answer-review').click();
+    const editor = page.locator('[data-testid="date-first-answer"]:visible');
+    await editor.getByLabel(/利用規約/).check();
+    await editor.getByTestId('date-first-answer-review').click();
     await page
       .getByRole('dialog', { name: '未回答の日があります' })
       .getByRole('button', { name: 'このまま確認' })

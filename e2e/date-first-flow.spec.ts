@@ -14,16 +14,14 @@ test('日付回答から詳細時間・確定・解除・カレンダーまで�
   await page.goto('/create');
   const picker = page.getByTestId('create-mode-picker');
   await expect(page.getByTestId('create-step-1')).toHaveCount(0);
-  await picker.getByRole('radio', { name: '時間まで調整' }).check();
-  await picker.getByTestId('create-mode-next').click();
+  await picker.getByRole('link', { name: '日付と時間を一緒に決める' }).click();
   await expect(page.getByTestId('create-step-1')).toBeVisible();
   await page.getByRole('button', { name: '調整方法を選び直す' }).click();
   await page
     .getByRole('dialog', { name: '調整方法を選び直しますか？' })
     .getByRole('button', { name: '選び直す' })
     .click();
-  await picker.getByRole('radio', { name: '日付を調整' }).check();
-  await picker.getByTestId('create-mode-next').click();
+  await picker.getByRole('link', { name: 'まず日付を決める' }).click();
   await page.getByTestId('date-first-title').fill(`日付先行E2E ${randomUUID().slice(0, 8)}`);
   await page.getByTestId('date-first-create-next').click();
   await page.getByLabel('表示月').fill('2099-11');
@@ -43,7 +41,8 @@ test('日付回答から詳細時間・確定・解除・カレンダーまで�
   await editor.getByTestId('date-first-answer-name').fill('同じ名前');
   const day = editor.getByTestId(`day-answer-${first}`);
   await editor.getByTestId(`day-${first}-maybe`).click();
-  for (let i = 0; i < 4; i++)
+  // 昼の終了（18時）から翌2時まで1時間ずつ広げる。
+  for (let i = 0; i < 8; i++)
     await day.getByRole('button', { name: '表示を1時間後ろに延ばす' }).click();
   for (const label of ['22:00〜23:00', '23:00〜24:00', '24:00〜翌1:00', '翌1:00〜翌2:00'])
     await day.getByRole('button', { name: label, exact: true }).click();
@@ -66,7 +65,7 @@ test('日付回答から詳細時間・確定・解除・カレンダーまで�
     true,
   );
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.getByTestId(`day-results-${first}`).click();
+  await results.getByTestId(`day-results-${first}`).click();
   await expect(page.getByRole('dialog', { name: /の回答詳細$/ })).toBeVisible();
   await expect(page.getByText('22:00〜翌2:00', { exact: true })).toBeVisible();
   await expect(page.getByText('翌朝まで参加できます', { exact: true })).not.toBeVisible();
@@ -78,7 +77,7 @@ test('日付回答から詳細時間・確定・解除・カレンダーまで�
   await editor.getByTestId(`day-${first}-no`).click();
   await editor.getByTestId(`day-${second}-no`).click();
   await editor.getByLabel(/利用規約/).check();
-  await page.getByTestId('date-first-answer-review').click();
+  await editor.getByTestId('date-first-answer-review').click();
   await page
     .getByRole('dialog', { name: '回答を保存する' })
     .getByRole('button', { name: 'この内容で保存', exact: true })

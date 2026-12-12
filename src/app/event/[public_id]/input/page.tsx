@@ -78,7 +78,7 @@ export default async function EventPage({ params, searchParams }: EventPageProps
     ]);
     if (!data || (participantId && !answer)) notFound();
     return (
-      <div className="app-page-narrow">
+      <div className="pb-16">
         <DateFirstAnswerEditor
           key={JSON.stringify([public_id, participantId, kind])}
           data={data}

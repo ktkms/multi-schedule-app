@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, MessageSquare } from 'lucide-react';
+import { Check, MessageSquare, CalendarDays, List } from 'lucide-react';
 import type { DateFirstEvent } from '@/lib/date-first-schema';
 import { candidateDayLabel } from '@/lib/date-first-ui';
 
@@ -11,7 +11,7 @@ const colors = [
   'bg-primary/20',
   'bg-primary/30',
   'bg-primary/40',
-  'bg-primary/50',
+  'bg-primary text-primary-content',
 ];
 const monthLabel = (month: string) => `${month.slice(0, 4)}年${Number(month.slice(5))}月`;
 
@@ -46,7 +46,7 @@ export default function DateFirstDayHeatmap({
         type="button"
         data-testid={`day-results-${day.id}`}
         data-day-inspect={day.id}
-        className={`focus-visible:outline-primary text-base-content flex min-w-0 cursor-pointer rounded-sm ${view === 'list' ? 'min-h-11 w-full flex-row items-center justify-between gap-2 px-3 py-2 text-left' : 'min-h-16 flex-col items-center justify-center gap-0.5 px-0.5 py-1'} ${colors[level]}`}
+        className={`focus-visible:outline-primary flex min-w-0 cursor-pointer rounded-lg ${view === 'list' ? 'min-h-11 w-full flex-row items-center justify-between gap-3 px-3 py-2 text-left' : 'min-h-16 flex-col items-center gap-0.5 px-0.5 py-2'} ${colors[level]}`}
         aria-label={`${candidateDayLabel(date)} ${hasAnswer ? `○${day.yes}人、△${day.maybe}人、×${day.no}人` : '回答なし'}、未回答${day.unanswered}人${day.confirmed ? '、確定済み' : ''}${day.hasComment ? '、コメントあり' : ''}`}
         aria-haspopup="dialog"
         aria-expanded={activeDayId === day.id}
@@ -57,16 +57,21 @@ export default function DateFirstDayHeatmap({
         onPointerLeave={onLeave}
         onClick={(event) => onInspect(day.id, event.currentTarget, true)}
       >
-        <span className="flex items-center gap-0.5 text-xs">
+        <span
+          className={`flex shrink-0 items-center gap-1 ${view === 'list' ? 'min-w-24 text-sm font-medium' : 'text-xs font-semibold'}`}
+        >
           <span>{view === 'list' ? candidateDayLabel(date) : number}</span>
           {day.confirmed && <Check size={14} className="shrink-0" aria-hidden="true" />}
         </span>
-        {hasAnswer && <span className="text-sm font-semibold tabular-nums">○{day.yes}</span>}
+        {day.yes > 0 && <span className="text-sm font-semibold tabular-nums">○{day.yes}</span>}
         <span
           className={`flex min-h-4 flex-wrap gap-x-2 text-[11px] tabular-nums ${view === 'list' ? 'items-center justify-end' : 'items-center justify-center gap-x-0.5'}`}
         >
           {day.maybe > 0 && <span>△{day.maybe}</span>}
-          {view === 'list' && hasAnswer && <span>未回答{day.unanswered}</span>}
+          {day.no > 0 && !day.yes && !day.maybe && <span>×{day.no}</span>}
+          {view === 'list' && hasAnswer && day.unanswered > 0 && (
+            <span>未回答{day.unanswered}</span>
+          )}
           {day.hasComment && <MessageSquare size={14} className="shrink-0" aria-hidden="true" />}
         </span>
       </button>
@@ -75,28 +80,31 @@ export default function DateFirstDayHeatmap({
 
   return (
     <div className="space-y-3" data-testid="date-first-day-heatmap">
-      <div className="flex justify-end">
-        <div className="join" aria-label="回答の表示形式">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-base font-semibold tabular-nums">{monthLabel(months[0])}</h3>
+        <div className="bg-base-200 flex rounded-xl p-1" aria-label="回答の表示形式">
           <button
             type="button"
-            className={`btn btn-sm join-item ${view === 'calendar' ? 'btn-active' : 'btn-ghost'}`}
+            className={`flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-medium sm:px-3 ${view === 'calendar' ? 'bg-base-100 text-primary' : 'text-base-content/70'}`}
             aria-pressed={view === 'calendar'}
             onClick={() => {
               setView('calendar');
               onViewChange();
             }}
           >
+            <CalendarDays size={16} aria-hidden="true" />
             カレンダー
           </button>
           <button
             type="button"
-            className={`btn btn-sm join-item ${view === 'list' ? 'btn-active' : 'btn-ghost'}`}
+            className={`flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-medium sm:px-3 ${view === 'list' ? 'bg-base-100 text-primary' : 'text-base-content/70'}`}
             aria-pressed={view === 'list'}
             onClick={() => {
               setView('list');
               onViewChange();
             }}
           >
+            <List size={16} aria-hidden="true" />
             リスト
           </button>
         </div>
@@ -120,7 +128,9 @@ export default function DateFirstDayHeatmap({
               : monthEnd.getUTCDate();
             return (
               <section key={month} aria-label={monthLabel(month)} className="space-y-2">
-                <h3 className="font-medium">{monthLabel(month)}</h3>
+                {month !== months[0] && (
+                  <h3 className="text-base font-semibold tabular-nums">{monthLabel(month)}</h3>
+                )}
                 <div className="grid grid-cols-7 gap-1">
                   {['日', '月', '火', '水', '木', '金', '土'].map((weekday) => (
                     <span key={weekday} className="text-base-content/65 text-center text-xs">
@@ -138,7 +148,7 @@ export default function DateFirstDayHeatmap({
                     ) : (
                       <span
                         key={date}
-                        className="text-base-content/40 min-h-16 p-1 text-center text-xs"
+                        className="text-base-content/40 min-h-10 py-2 text-center text-xs"
                       >
                         {i + 1}
                       </span>
@@ -153,7 +163,9 @@ export default function DateFirstDayHeatmap({
         <div className="space-y-5" data-testid="date-first-list-view">
           {months.map((month) => (
             <section key={month} aria-label={monthLabel(month)} className="space-y-2">
-              <h3 className="font-medium">{monthLabel(month)}</h3>
+              {month !== months[0] && (
+                <h3 className="text-base font-semibold tabular-nums">{monthLabel(month)}</h3>
+              )}
               <ul className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
                 {days
                   .filter((day) => day.date.startsWith(`${month}-`))

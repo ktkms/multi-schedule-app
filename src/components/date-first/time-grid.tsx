@@ -74,11 +74,12 @@ export default function DateFirstTimeGrid({
     disableBodyScroll: true,
   });
   const hasPartial = value.some(([lo, hi]) => lo % 60 !== 0 || hi % 60 !== 0);
-  const cellWidth = 'min-w-0 basis-[min(2.25rem,calc(100%/14))] shrink-0';
+  // 短い時間帯は余白をタップ領域に使う。12時間と両端の＋が収まる最小幅は保つ。
+  const cellWidth = 'min-w-0 max-w-11 basis-[min(2.25rem,calc(100%/14))] grow shrink-0';
   return (
     <div className="space-y-2" data-time-grid={id}>
       <p id={`${id}-time-help`} className="text-base-content/65 text-sm">
-        可能な時間を入力してください。
+        参加できる時間を選択（任意）
       </p>
       <div
         className="-mx-3 flex flex-wrap gap-y-1 sm:mx-0"
@@ -95,7 +96,7 @@ export default function DateFirstTimeGrid({
             if (!readOnly) setStart(Math.max(0, start - 60));
           }}
         >
-          <Plus size={16} className="mx-auto" aria-hidden="true" />
+          <Plus size={18} className="text-primary mx-auto" aria-hidden="true" />
         </button>
         {Array.from({ length: (end - start) / 60 }, (_, index) => start + index * 60).map((lo) => {
           const full = coversDayInterval(value, lo, lo + 60);
@@ -107,7 +108,7 @@ export default function DateFirstTimeGrid({
               type="button"
               {...drag.getCellProps(`${id}:${lo}`, { disabled: disabled || readOnly })}
               disabled={disabled}
-              className={`border-base-100 min-h-11 touch-none rounded-sm border text-xs tabular-nums ${last ? 'w-full min-w-0' : cellWidth} ${full ? 'bg-primary text-primary-content' : partial ? 'bg-primary/20 underline' : 'bg-base-200'}`}
+              className={`border-base-100 min-h-11 touch-none rounded-lg border text-xs font-medium tabular-nums ${last ? 'w-full min-w-0' : cellWidth} ${full ? 'bg-primary text-primary-content' : partial ? 'bg-primary/20 underline' : 'bg-base-200'}`}
               aria-label={`${formatDayMinute(lo)}〜${formatDayMinute(lo + 60)}`}
               aria-pressed={partial ? 'mixed' : full}
               onClick={(event) => {
@@ -120,7 +121,7 @@ export default function DateFirstTimeGrid({
           return last ? (
             <div
               key="time-end"
-              className="grid shrink-0 basis-[min(4.5rem,calc(100%/7))] grid-cols-2"
+              className="max-w-22 grid shrink-0 grow-[2] basis-[min(4.5rem,calc(100%/7))] grid-cols-2"
             >
               {cell}
               <button
@@ -132,7 +133,7 @@ export default function DateFirstTimeGrid({
                   if (!readOnly) setEnd(Math.min(1800, end + 60));
                 }}
               >
-                <Plus size={16} className="mx-auto" aria-hidden="true" />
+                <Plus size={18} className="text-primary mx-auto" aria-hidden="true" />
               </button>
             </div>
           ) : (

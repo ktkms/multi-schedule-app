@@ -8,7 +8,7 @@ import {
   useTransition,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { Circle, MessageSquare, Triangle, X } from 'lucide-react';
+import { Circle, MessageSquare, Triangle, X, Clock3, ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { z } from 'zod';
 import { getDateFirstAnswer, saveDateFirst } from '@/lib/date-first-actions';
@@ -29,6 +29,11 @@ import TermsCheckbox from '@/components/terms/terms-checkbox';
 import DateFirstTimeGrid from './time-grid';
 
 type Status = 'yes' | 'maybe' | 'no' | null;
+const statusLabels = {
+  yes: '予定の時間帯すべてに参加可能',
+  maybe: '条件付きで参加可能',
+  no: '参加不可',
+};
 type DraftDay = {
   status: Status;
   comment: string;
@@ -411,9 +416,9 @@ export default function DateFirstAnswerEditor({
       }
     });
   return (
-    <div className="space-y-6" data-testid="date-first-answer">
+    <div className="mx-auto max-w-xl space-y-5" data-testid="date-first-answer">
       <header className="space-y-2">
-        <h2 className="page-title">{kind === 'days' ? '日付を回答' : '時間を回答'}</h2>
+        <h2 className="section-heading">{kind === 'days' ? '日付を回答' : '時間を回答'}</h2>
         {baseline && <p className="break-words">「{baseline.name}」さんの回答を編集</p>}
       </header>
       {error && (
@@ -445,11 +450,11 @@ export default function DateFirstAnswerEditor({
       >
         <fieldset disabled={!ready || pending} className="space-y-5">
           <label className="block space-y-2">
-            <span>お名前</span>
+            <span className="text-sm font-medium">お名前</span>
             <input
               data-testid="date-first-answer-name"
               ref={nameInput}
-              className="input w-full"
+              className="input border-base-300 h-11 w-full rounded-xl shadow-none"
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
@@ -465,27 +470,57 @@ export default function DateFirstAnswerEditor({
             )}
           </label>
           {kind === 'days' && data.event.baseRanges.length > 0 && (
-            <p className="text-base-content/70 text-sm">
-              予定する時間帯：{dayIntervalText(data.event.baseRanges)}
+            <p className="text-sm">
+              <span className="flex flex-wrap items-center gap-2 font-medium">
+                <Clock3 className="text-primary" size={17} aria-hidden="true" />
+                予定する時間帯
+                <span className="font-semibold tabular-nums">
+                  {dayIntervalText(data.event.baseRanges)}
+                </span>
+              </span>
+              <span className="text-base-content/75 mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
+                <span className="inline-flex items-center gap-1">
+                  <Circle className="text-primary" strokeWidth={2.5} size={15} aria-hidden="true" />
+                  全時間参加
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Triangle
+                    className="text-[color-mix(in_oklab,var(--color-warning)_65%,var(--color-base-content))]"
+                    strokeWidth={2.5}
+                    size={15}
+                    aria-hidden="true"
+                  />
+                  条件付き
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <X size={16} aria-hidden="true" />
+                  参加不可
+                </span>
+              </span>
             </p>
           )}
           {kind === 'days' ? (
-            <div ref={container} className="max-w-xl space-y-4">
+            <div ref={container} className="divide-base-300 border-base-300 divide-y border-y">
               {data.days.map((day) => {
                 const draft = days[day.id];
                 const displayStatus = (dragDays?.[day.id] ?? draft).status;
                 return (
                   <section
                     key={day.id}
-                    className="space-y-2"
+                    className="space-y-3 py-3"
                     data-answer-day={day.id}
                     data-testid={`day-answer-${day.id}`}
                   >
                     <div className="flex items-center gap-2">
-                      <span className="min-w-0 flex-1 text-sm font-medium sm:w-36 sm:flex-none">
-                        {candidateDayLabel(day.date)}
+                      <span className="min-w-0 flex-1 tabular-nums leading-tight">
+                        <span className="text-base-content/65 block text-xs">
+                          {day.date.slice(0, 4)}年
+                        </span>
+                        <span className="text-base font-semibold">
+                          {candidateDayLabel(day.date).split('/').slice(1).join('/')}
+                        </span>
                       </span>
-                      <div className="flex gap-1">
+                      <div className="bg-base-200 flex rounded-xl p-1">
                         {(['yes', 'maybe', 'no'] as const).map((status) => {
                           const Icon =
                             status === 'yes' ? Circle : status === 'maybe' ? Triangle : X;
@@ -495,8 +530,9 @@ export default function DateFirstAnswerEditor({
                               type="button"
                               data-day-status={day.id}
                               data-testid={`day-${day.id}-${status}`}
-                              className={`btn min-h-11 w-10 shrink-0 touch-none px-0 sm:w-11 ${draft.status === status ? 'btn-primary' : 'btn-ghost'}`}
-                              aria-label={`${candidateDayLabel(day.date)} ${symbol(status)}`}
+                              className={`grid min-h-11 w-10 shrink-0 cursor-pointer touch-none place-items-center rounded-lg min-[370px]:w-12 sm:w-14 ${draft.status !== status ? 'text-base-content/65 hover:bg-base-300' : status === 'yes' ? 'bg-primary text-primary-content' : status === 'maybe' ? 'bg-warning text-warning-content' : 'bg-base-content text-base-100'}`}
+                              aria-label={`${candidateDayLabel(day.date)} ${symbol(status)} ${statusLabels[status]}`}
+                              title={statusLabels[status]}
                               aria-pressed={draft.status === status}
                               onPointerDown={(e) => startGesture(e, day.id, status)}
                               onClick={(e) => {
@@ -505,14 +541,18 @@ export default function DateFirstAnswerEditor({
                                 changeDay(day.id, { status: next, statusDirty: true });
                               }}
                             >
-                              <Icon size={20} aria-hidden="true" />
+                              <Icon
+                                size={20}
+                                strokeWidth={draft.status === status ? 2.6 : 2}
+                                aria-hidden="true"
+                              />
                             </button>
                           );
                         })}
                       </div>
                       <button
                         type="button"
-                        className="btn btn-ghost min-h-11 w-10 shrink-0 px-0 sm:w-11"
+                        className={`btn btn-ghost min-h-11 w-10 shrink-0 rounded-xl px-0 sm:w-11 ${draft.comment || comments.has(day.id) ? 'text-primary bg-primary/10' : 'text-base-content/60'}`}
                         aria-label={`${candidateDayLabel(day.date)}のコメント${draft.comment ? '（入力済み）' : ''}`}
                         aria-expanded={comments.has(day.id)}
                         disabled={displayStatus === null}
@@ -654,10 +694,10 @@ export default function DateFirstAnswerEditor({
               利用規約への同意が必要です。
             </p>
           )}
-          <div className="flex flex-wrap gap-3">
+          <div className="flex items-center justify-between gap-4">
             <button
               type="button"
-              className="btn btn-ghost"
+              className="btn btn-ghost min-h-11 rounded-xl"
               disabled={dragging}
               onClick={() =>
                 dirty
@@ -670,10 +710,11 @@ export default function DateFirstAnswerEditor({
             <button
               type="submit"
               data-testid="date-first-answer-review"
-              className="btn btn-primary"
+              className="btn btn-primary min-h-12 flex-1 rounded-xl shadow-none sm:max-w-56"
               disabled={dragging}
             >
               {pending ? '保存中…' : '回答を確認'}
+              <ArrowRight size={18} aria-hidden="true" />
             </button>
           </div>
         </fieldset>

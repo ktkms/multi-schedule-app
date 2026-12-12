@@ -98,6 +98,18 @@ const reviewAndSave = async () => {
   );
   await waitFor(() => expect(saveDateFirst).toHaveBeenCalled());
 };
+it('日付と記号の意味から回答を選び、同じボタンで未回答に戻せる', () => {
+  render(<DateFirstAnswerEditor data={data} initialAnswer={null} kind="days" />);
+  const day = within(screen.getByTestId(`day-answer-${ids[0]}`));
+  const maybe = day.getByRole('button', { name: /11\/7.*△ 条件付きで参加可能/ });
+  fireEvent.click(maybe);
+  expect(maybe).toHaveAttribute('aria-pressed', 'true');
+  expect(day.getByRole('group', { name: '参加可能な時間' })).toHaveAccessibleDescription(/任意/);
+  fireEvent.click(maybe);
+  expect(maybe).toHaveAttribute('aria-pressed', 'false');
+  expect(day.queryByRole('group', { name: '参加可能な時間' })).not.toBeInTheDocument();
+});
+
 it('未入力の必須項目を表示し、修正する入力欄へフォーカスする', () => {
   render(<DateFirstAnswerEditor data={data} initialAnswer={null} kind="days" />);
   const review = screen.getByTestId('date-first-answer-review');
@@ -144,7 +156,7 @@ it('表示の拡張だけでは回答を変更せず、当日0時から翌6時�
   render(<DateFirstTimeGrid id="grid" value={[]} baseRanges={[[0, 1440]]} onChange={change} />);
   expect(screen.getByRole('button', { name: '表示を1時間早める' })).toBeDisabled();
   expect(screen.getByRole('group', { name: '参加可能な時間' })).toHaveAccessibleDescription(
-    '可能な時間を入力してください。',
+    '参加できる時間を選択（任意）',
   );
   for (let i = 0; i < 6; i++)
     fireEvent.click(screen.getByRole('button', { name: '表示を1時間後ろに延ばす' }));
@@ -302,6 +314,7 @@ it('回答を取得中も参加者を表示し、受信後に回答とコメン�
   const panel = within(screen.getByRole('dialog', { name: /回答詳細/ }));
   expect(panel.getByText('参加者')).toBeInTheDocument();
   expect(panel.getByRole('status')).toHaveTextContent('回答を読み込み中');
+  expect(panel.getByRole('status').parentElement?.querySelector('.skeleton')).toBeInTheDocument();
   expect(getDateFirstDayDetails).toHaveBeenCalledTimes(1);
   await act(async () =>
     finish([

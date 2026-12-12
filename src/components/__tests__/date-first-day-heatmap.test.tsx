@@ -32,7 +32,7 @@ it('コメントのあるマスを識別でき、ホバーと操作でその場�
   expect(toggle).toHaveBeenCalledWith('day-0', marked, true);
 });
 
-it('回答がない候補日には人数を表示せず、回答済みの○0とは区別できる', () => {
+it('リストに全候補日を残し、0人の○△表記だけを省く', () => {
   const days: DateFirstEvent['days'] = [
     {
       id: 'empty',
@@ -54,6 +54,16 @@ it('回答がない候補日には人数を表示せず、回答済みの○0と
       no: 0,
       unanswered: 1,
     },
+    {
+      id: 'no-only',
+      date: '2026-11-09',
+      confirmed: false,
+      target: true,
+      yes: 0,
+      maybe: 0,
+      no: 1,
+      unanswered: 1,
+    },
   ];
   render(
     <DateFirstDayHeatmap
@@ -66,11 +76,18 @@ it('回答がない候補日には人数を表示せず、回答済みの○0と
   );
   expect(screen.getByTestId('day-results-empty')).toHaveTextContent(/^7$/);
   expect(screen.getByTestId('day-results-empty')).toHaveAccessibleName(/回答なし、未回答2人/);
-  expect(screen.getByTestId('day-results-conditional')).toHaveTextContent('○0');
+  expect(screen.getByTestId('day-results-conditional')).not.toHaveTextContent('○0');
   expect(screen.getByTestId('day-results-conditional')).toHaveTextContent('△1');
+  expect(screen.getByTestId('day-results-no-only')).toHaveTextContent('×1');
   fireEvent.click(screen.getByRole('button', { name: 'リスト' }));
-  expect(screen.getByTestId('day-results-empty')).not.toHaveTextContent('未回答2');
-  expect(screen.getByTestId('day-results-empty')).toHaveAccessibleName(/回答なし、未回答2人/);
+  expect(screen.getByTestId('day-results-empty')).toBeInTheDocument();
+  expect(screen.getByTestId('day-results-empty')).toHaveTextContent('2026/11/7');
+  expect(screen.getByTestId('day-results-empty')).not.toHaveTextContent('○0');
+  expect(screen.getByTestId('day-results-empty')).not.toHaveTextContent('△0');
+  expect(screen.getByTestId('day-results-no-only')).toHaveTextContent('×1');
+  expect(screen.getByTestId('day-results-no-only')).toHaveTextContent('未回答1');
+  expect(screen.getByTestId('day-results-conditional')).toBeInTheDocument();
+  expect(screen.getByTestId('day-results-conditional')).not.toHaveTextContent('○0');
 });
 
 it('候補のある月を時系列に縦積みし、候補の最終週まで表示する', () => {

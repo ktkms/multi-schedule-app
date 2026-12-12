@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { z } from 'zod';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Sunrise, Sun, Moon, SunMoon } from 'lucide-react';
 import { saveDateFirst } from '@/lib/date-first-actions';
 import { dateFirstCommandSchema } from '@/lib/date-first-schema';
 import {
@@ -19,11 +19,11 @@ import TermsCheckbox from '@/components/terms/terms-checkbox';
 import DateFirstDatePicker from './date-picker';
 
 const steps = [{ label: 'イベント情報' }, { label: '候補日を選ぶ' }, { label: '内容を確認' }];
-const presets: { label: string; range: DayInterval }[] = [
-  { label: '朝', range: [360, 720] },
-  { label: '昼', range: [720, 1080] },
-  { label: '夜', range: [1080, 1440] },
-  { label: '全日', range: [0, 1440] },
+const presets: { label: string; icon: typeof Sun; range: DayInterval }[] = [
+  { label: '朝', icon: Sunrise, range: [360, 720] },
+  { label: '昼', icon: Sun, range: [720, 1080] },
+  { label: '夜', icon: Moon, range: [1080, 1440] },
+  { label: '全日', icon: SunMoon, range: [0, 1440] },
 ];
 
 /** 日付だけの作成を明示し、旧日時先行型とは別の保存境界へ送る。 */
@@ -154,17 +154,16 @@ export default function DateFirstCreate() {
               <h3 id="date-first-base-time-heading" className="font-medium">
                 時間帯（必須）
               </h3>
-              <p className="text-base-content/65 mt-1 text-sm">
-                空いている必要のある時間帯です。予定する大まかな時間を選択してください。
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <p className="text-base-content/65 mt-1 text-sm">朝・昼・夜は複数選べます。</p>
+              <div className="mt-3 grid grid-cols-4 gap-1.5 sm:gap-3">
                 {presets.map((p) => {
                   const selected = selectedPresets.includes(p.label);
                   return (
                     <button
                       key={p.label}
                       type="button"
-                      className={`btn btn-sm ${selected ? 'btn-primary' : 'btn-outline'}`}
+                      aria-label={`${p.label === '全日' ? '終日' : p.label}（${p.range[0] / 60}〜${p.range[1] / 60}時）`}
+                      className={`flex cursor-pointer flex-col items-center gap-1 rounded-xl border py-3 ${selected ? 'border-primary bg-primary/10 text-primary ring-primary ring-1' : 'border-base-300 hover:bg-base-200'}`}
                       aria-pressed={selected}
                       onClick={() => {
                         const next = selected
@@ -195,8 +194,13 @@ export default function DateFirstCreate() {
                         setError('');
                       }}
                     >
-                      {p.label === '全日' ? '終日' : p.label}（{p.range[0] / 60}〜{p.range[1] / 60}
-                      時）
+                      <p.icon aria-hidden="true" size={20} />
+                      <span className="text-sm font-semibold">
+                        {p.label === '全日' ? '終日' : p.label}
+                      </span>
+                      <span className="text-xs tabular-nums">
+                        {p.range[0] / 60}〜{p.range[1] / 60}時
+                      </span>
                     </button>
                   );
                 })}
@@ -384,10 +388,11 @@ export default function DateFirstCreate() {
           <button
             data-testid="date-first-create-next"
             type="submit"
-            className="btn btn-primary ml-auto"
+            className="btn btn-primary ml-auto min-h-12 flex-1 rounded-xl shadow-none sm:max-w-56"
             disabled={step === 3 && !accepted}
           >
             {pending ? '作成中…' : step === 3 ? 'イベントを作成' : '次へ'}
+            {step < 3 && <ChevronRight size={18} aria-hidden="true" />}
           </button>
         </div>
       </fieldset>
