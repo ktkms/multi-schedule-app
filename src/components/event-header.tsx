@@ -13,9 +13,16 @@ interface EventHeaderProps {
   title: string;
   description?: string | null;
   isFinalized: boolean;
+  dateFirst?: boolean;
 }
 
-export function EventHeader({ eventId, title, description, isFinalized }: EventHeaderProps) {
+export function EventHeader({
+  eventId,
+  title,
+  description,
+  isFinalized,
+  dateFirst,
+}: EventHeaderProps) {
   const pathname = usePathname();
   const isEventDetailPage = pathname === `/event/${eventId}`;
   const shareUrl =
@@ -35,11 +42,31 @@ export function EventHeader({ eventId, title, description, isFinalized }: EventH
           </Link>
         </nav>
       )}
-      <Card className="mb-6" isHighlighted={isFinalized}>
-        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row">
-          <div className="flex-1">
+      <Card
+        noPadding={dateFirst}
+        className={
+          dateFirst ? 'border-base-300 rounded-none! border-x-0! border-t-0! mb-5 pb-4' : 'mb-6'
+        }
+        isHighlighted={isFinalized}
+      >
+        <div
+          className={
+            dateFirst
+              ? 'flex items-start justify-between gap-2'
+              : 'flex flex-col items-start justify-between gap-4 sm:flex-row'
+          }
+        >
+          <div className="min-w-0 flex-1">
             <div className="flex items-start gap-2">
-              <h1 className="page-title">{title}</h1>
+              <h1
+                className={
+                  dateFirst
+                    ? 'wrap-anywhere min-w-0 self-center text-xl font-semibold tracking-tight sm:text-2xl'
+                    : 'page-title'
+                }
+              >
+                {title}
+              </h1>
               <FavoriteToggle eventId={eventId} title={title} />
             </div>
             {isFinalized && (
@@ -53,7 +80,12 @@ export function EventHeader({ eventId, title, description, isFinalized }: EventH
           </div>
           <ShareEventButton
             url={shareUrl}
-            className="self-start"
+            label={dateFirst ? '共有' : undefined}
+            className={
+              dateFirst
+                ? 'text-primary! bg-primary/8! rounded-xl! border-transparent! shadow-none! min-h-10 shrink-0'
+                : 'self-start'
+            }
             title={`${title}｜${siteConfig.share.eventTitleSuffix}`}
             text={`${title}\n${isFinalized ? siteConfig.share.finalizedEventText : siteConfig.share.eventText}`}
             contentType="event"
