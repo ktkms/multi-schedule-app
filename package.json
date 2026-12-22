@@ -2,7 +2,7 @@
   "name": "multi-schedule-app",
   "version": "0.1.0",
   "private": true,
-  "license": "MIT",
+  "license": "UNLICENSED",
   "packageManager": "npm@10.9.3",
   "scripts": {
     "dev": "next dev --turbopack",
