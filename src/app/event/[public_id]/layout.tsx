@@ -24,12 +24,15 @@ export default async function EventLayout({
   }
   return (
     <FavoriteEventsProvider>
-      <div className="container mx-auto max-w-5xl px-4 pb-8 pt-4 sm:pt-6">
+      <div
+        className={`container mx-auto px-4 pb-8 pt-4 sm:pt-6 ${event.scheduling_mode === 'date_first' ? 'max-w-3xl' : 'max-w-5xl'}`}
+      >
         <EventHeader
           eventId={event.public_token}
           title={event.title}
           description={event.description}
           isFinalized={event.is_finalized}
+          dateFirst={event.scheduling_mode === 'date_first'}
         />
         {children}
       </div>

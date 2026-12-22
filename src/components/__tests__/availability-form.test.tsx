@@ -103,11 +103,12 @@ describe('AvailabilityForm', () => {
       />,
     );
     expect(screen.getByTestId('availability-step-confirm')).toBeInTheDocument();
-    expect(screen.getByText('お名前: 下書き太郎')).toBeInTheDocument();
+    expect(screen.getByText('下書き太郎')).toBeVisible();
     expect(screen.getByText('参加可能枠（○）: 1件')).toBeInTheDocument();
     expect(screen.getByLabelText(/コメント/)).toHaveValue('入力中のメモ');
     expect(screen.getByLabelText(/利用規約/)).not.toBeChecked();
-    expect(screen.getByText(/2025\/05\/12/)).toBeInTheDocument();
+    expect(screen.getByText(/2025\/05\/12/)).toBeVisible();
+    expect(screen.getByText(/\d{2}:\d{2}〜/)).toBeVisible();
   });
 
   it('別イベントの回答には下書きを復元しない', () => {

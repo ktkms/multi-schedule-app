@@ -5,6 +5,7 @@ import EventHistory from '@/components/event-history';
 import EventDateAddSection from '@/components/event-client/event-date-add-section';
 import AvailabilitySummary from '@/components/availability-summary';
 import { useState } from 'react';
+import ParticipantToggle from '@/components/event-client/participant-toggle';
 import ShareAvailableDatesButton from '@/components/share-available-dates-button';
 
 // 型定義
@@ -74,26 +75,12 @@ export default function EventDetailsSection({
           {/* 参加者名リスト（表示/非表示トグル） */}
           {participants.length > 0 && (
             <div className="border-base-300 flex flex-wrap items-center gap-2 border-t px-4 py-4 sm:px-6">
-              <span className="text-base-content/70 mr-2 text-sm font-medium">表示選択:</span>
-              {participants.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  className={`participant-toggle btn btn-sm min-h-9 cursor-pointer rounded-lg bg-transparent px-3 py-2 font-medium shadow-none transition-colors ${
-                    excludedParticipantIds.includes(p.id)
-                      ? 'border-base-300 text-base-content/45 line-through'
-                      : 'border-primary/30 text-base-content'
-                  }`}
-                  aria-pressed={excludedParticipantIds.includes(p.id)}
-                  onClick={() => handleToggleParticipant(p.id)}
-                  title={excludedParticipantIds.includes(p.id) ? '表示に戻す' : '非表示にする'}
-                >
-                  {p.name}
-                  {myParticipantId === p.id && (
-                    <span className="text-success ml-1 text-xs">（自分）</span>
-                  )}
-                </button>
-              ))}
+              <ParticipantToggle
+                participants={participants}
+                myParticipantId={myParticipantId}
+                isExcluded={(id) => excludedParticipantIds.includes(id)}
+                onToggle={handleToggleParticipant}
+              />
             </div>
           )}
           {participants.length > 0 && (

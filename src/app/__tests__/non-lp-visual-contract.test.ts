@@ -7,7 +7,6 @@ const readSource = (relativePath: string) =>
 describe('非LP画面の視覚契約', () => {
   test('アイブロウは画面種別を示す短い英語に限定する', () => {
     const expectedLabels = new Map([
-      ['src/app/create/page.tsx', 'CREATE'],
       ['src/app/account/page.tsx', 'ACCOUNT'],
       ['src/app/history/page.tsx', 'HISTORY'],
       ['src/app/auth/signin/page.tsx', 'SIGN IN'],

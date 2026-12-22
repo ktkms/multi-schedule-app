@@ -3,22 +3,30 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { Share2 } from 'lucide-react';
 import ShareEventButton from './share-event-button';
 import ConfirmationModal from './common/confirmation-modal';
-import { buildAvailableDatesMessage, findAvailableDateRanges } from '@/lib/share-utils';
+import {
+  type ShareDaySchedule,
+  buildAvailableDaysMessage,
+  buildAvailableDatesMessage,
+  findAvailableDateRanges,
+} from '@/lib/share-utils';
 import siteConfig from '@/lib/site-config';
 import type { EventDate, Participant, Availability } from './event-client/event-details-section';
 
-interface Props {
+type Props = {
   eventTitle: string;
   publicToken: string;
-  eventDates: EventDate[];
   participants: Participant[];
   availabilities: Availability[];
-}
+} & (
+  | { eventDates: EventDate[]; daySchedule?: never }
+  | { daySchedule: ShareDaySchedule; eventDates?: never }
+);
 
 export default function ShareAvailableDatesButton({
   eventTitle,
   publicToken,
   eventDates,
+  daySchedule,
   participants,
   availabilities,
 }: Props) {
@@ -38,12 +46,27 @@ export default function ShareAvailableDatesButton({
         .filter(({ id }) => requiredIds.includes(id))
         .map(({ id }) => id),
     };
+    if (daySchedule)
+      return buildAvailableDaysMessage(
+        daySchedule,
+        availabilities,
+        minCount,
+        options.requiredParticipantIds,
+      );
     return {
       message: buildAvailableDatesMessage(eventDates, availabilities, minCount, options),
       hasCandidates:
         findAvailableDateRanges(eventDates, availabilities, minCount, options).length > 0,
     };
-  }, [eventDates, availabilities, minCount, durationMinutes, participants, requiredIds]);
+  }, [
+    daySchedule,
+    eventDates,
+    availabilities,
+    minCount,
+    durationMinutes,
+    participants,
+    requiredIds,
+  ]);
   const requiredLabel = requiredParticipants.length
     ? `\n必須参加者: ${requiredParticipants.map(({ name }) => name).join('、')}`
     : '';
@@ -134,25 +157,27 @@ export default function ShareAvailableDatesButton({
                     onChange={(event) => setMinCountInput(event.target.value)}
                   />
                 </div>
-                <div>
-                  <label htmlFor={`${id}-duration`} className="mb-1 block text-sm">
-                    連続時間
-                  </label>
-                  <select
-                    id={`${id}-duration`}
-                    className="select select-bordered min-h-11"
-                    value={durationMinutes}
-                    data-testid="share-duration"
-                    onChange={(event) => setDurationMinutes(Number(event.target.value))}
-                  >
-                    <option value={0}>指定なし</option>
-                    {[30, 60, 90, 120, 180, 240].map((minutes) => (
-                      <option key={minutes} value={minutes}>
-                        {minutes}分以上
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                {!daySchedule && (
+                  <div>
+                    <label htmlFor={`${id}-duration`} className="mb-1 block text-sm">
+                      連続時間
+                    </label>
+                    <select
+                      id={`${id}-duration`}
+                      className="select select-bordered min-h-11"
+                      value={durationMinutes}
+                      data-testid="share-duration"
+                      onChange={(event) => setDurationMinutes(Number(event.target.value))}
+                    >
+                      <option value={0}>指定なし</option>
+                      {[30, 60, 90, 120, 180, 240].map((minutes) => (
+                        <option key={minutes} value={minutes}>
+                          {minutes}分以上
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
               <fieldset className="flex flex-wrap gap-x-4">
                 <legend className="text-sm">必須参加者（任意）</legend>
