@@ -1,5 +1,6 @@
 'use client';
 
+import SelectedSlots from './common/selected-slots';
 import React, { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { format } from 'date-fns';
 import { createEvent, type CreateEventActionResult } from '@/lib/actions';
@@ -664,24 +665,34 @@ export default function EventFormClient() {
 
       {currentStep === 3 && (
         <div className="space-y-6" data-testid="create-step-3">
-          <div className="border-base-300 bg-base-200/40 rounded-lg border p-4">
-            <div className="text-sm font-semibold">入力内容の確認</div>
-            <div className="text-base-content/80 mt-3 grid gap-2 text-sm">
-              <div>
-                <span className="font-semibold">タイトル:</span> {title || '未入力'}
-              </div>
-              <div>
-                <span className="font-semibold">説明:</span> {description || '未入力'}
-              </div>
-              <div>
-                <span className="font-semibold">入力方式:</span> {inputModeLabel(inputMode)}
-              </div>
-              <div>
-                <span className="font-semibold">日付範囲:</span> {dateRangeSummary}
-              </div>
-              <div>
-                <span className="font-semibold">時間帯:</span> {timeRangeSummary}
-              </div>
+          <div className="space-y-4 text-sm">
+            <div>
+              <h3 className="wrap-anywhere text-lg font-semibold">{title}</h3>
+              {description && (
+                <p className="text-base-content/75 wrap-anywhere mt-1 whitespace-pre-wrap">
+                  {description}
+                </p>
+              )}
+            </div>
+            <div>
+              <p className="text-base-content/70 mb-1 text-xs">{inputModeLabel(inputMode)}</p>
+              {inputMode === 'manual' ? (
+                <>
+                  <p className="font-semibold">選択した日時（{timeSlots.length}件）</p>
+                  <SelectedSlots slots={timeSlots} />
+                </>
+              ) : (
+                <div className="space-y-1 tabular-nums">
+                  <p>
+                    <span className="sr-only">日付範囲:</span>
+                    {dateRangeSummary}
+                  </p>
+                  <p>
+                    <span className="sr-only">時間帯:</span>
+                    {timeRangeSummary}
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 

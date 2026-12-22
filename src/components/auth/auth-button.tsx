@@ -35,7 +35,7 @@ export default function AuthButton() {
       className="btn btn-ghost btn-sm min-h-10 gap-1 px-2"
       aria-label="Googleでログイン"
     >
-      <CircleUser className="h-5 w-5" aria-hidden="true" />
+      <CircleUser className="hidden h-5 w-5 min-[360px]:block" aria-hidden="true" />
       <span>ログイン</span>
     </button>
   );

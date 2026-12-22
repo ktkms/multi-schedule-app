@@ -171,7 +171,7 @@ test('日付回答から詳細時間・確定・解除・カレンダーまで�
   await finalization.getByTestId('date-first-finalize-review').click();
   await page
     .getByRole('dialog', { name: '確定内容を保存' })
-    .getByRole('button', { name: 'この内容で確定', exact: true })
+    .getByRole('button', { name: 'すべて解除', exact: true })
     .click();
   await expect(page.getByRole('region', { name: '確定内容' })).toHaveCount(0);
   expect((await page.request.get(icsUrl)).status()).toBe(404);

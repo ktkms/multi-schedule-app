@@ -9,8 +9,8 @@ import AuthButton from '@/components/auth/auth-button';
 export default function Header() {
   return (
     <header className="bg-base-100/95 border-base-300 fixed inset-x-0 top-0 z-[100] w-full border-b backdrop-blur-sm">
-      <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="text-primary flex items-center space-x-2">
+      <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between px-2 min-[360px]:px-4 sm:px-6">
+        <Link href="/" className="text-primary flex items-center gap-1 min-[360px]:gap-2">
           <div className="relative h-8 w-8">
             <Image
               src={siteConfig.logo.svg}
@@ -23,7 +23,7 @@ export default function Header() {
           <span className="hidden text-lg font-semibold tracking-tight sm:inline">
             {siteConfig.name.full}
           </span>
-          <span className="text-lg font-semibold tracking-tight sm:hidden">
+          <span className="text-base font-semibold tracking-tight min-[360px]:text-lg sm:hidden">
             {siteConfig.name.short}
           </span>
         </Link>

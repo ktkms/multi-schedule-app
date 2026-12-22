@@ -1,3 +1,4 @@
+import { DateFirstFinalization } from '@/components/date-first/manage';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import DateFirstAnswerEditor from '@/components/date-first/answer';
 import DateFirstEventView from '@/components/date-first/event';
@@ -712,4 +713,95 @@ it('保存済みの×を未回答に戻し、○に変更しても同じ時間�
   expect(saveDateFirst).toHaveBeenCalledWith(
     expect.objectContaining({ changes: [{ id: slots[0], availability: true }] }),
   );
+});
+
+it('日付の解除を取り消すと時間も戻り、時間だけ外せば日付を残せる', () => {
+  render(
+    <DateFirstFinalization
+      data={{
+        ...data,
+        days: data.days.map((d, i) => ({ ...d, confirmed: i === 0 })),
+        slots: data.slots.map((s, i) => ({ ...s, finalized: i === 0 })),
+      }}
+    />,
+  );
+  const day = screen.getByTestId(`finalize-day-${ids[0]}`);
+  const review = screen.getByTestId('date-first-finalize-review');
+  expect(review).toBeDisabled();
+  fireEvent.click(day);
+  expect(screen.getByText('解除予定')).toBeVisible();
+  expect(review).toBeEnabled();
+  fireEvent.click(day);
+  const time = screen.getByTestId(`finalize-time-${slots[0]}`);
+  expect(time).toBeChecked();
+  expect(review).toBeDisabled();
+  fireEvent.click(time);
+  expect(day).toBeChecked();
+  expect(screen.getByText('変更後：時間未定')).toBeVisible();
+  expect(review).toBeEnabled();
+});
+
+it('日付をドラッグしている間だけ時間範囲の拡張を無効にする', () => {
+  render(<DateFirstAnswerEditor data={data} initialAnswer={answer} kind="days" />);
+  const buttons = screen.getAllByRole('button', { name: /表示を1時間/ });
+  expect(buttons).toHaveLength(2);
+  buttons.forEach((button) => expect(button).toBeEnabled());
+  fireEvent.pointerDown(screen.getByTestId(`day-${ids[1]}-yes`), { pointerId: 1, button: 0 });
+  buttons.forEach((button) => expect(button).toBeDisabled());
+  fireEvent.pointerCancel(window, { pointerId: 1 });
+  buttons.forEach((button) => expect(button).toBeEnabled());
+});
+
+it('候補日の表示を切り替えても別のページで選んだ時間を保存対象に含める', async () => {
+  const days = Array.from({ length: 8 }, (_, i) => ({
+    ...data.days[0],
+    id: 'day' + i,
+    date: '2027-01-0' + (i + 1),
+  }));
+  const candidates = Array.from({ length: 13 }, (_, i) => ({
+    ...data.slots[0],
+    id: 'time' + i,
+    dayId: days[i % 8].id,
+    start: 600 + i * 30,
+    end: 630 + i * 30,
+  }));
+  render(<DateFirstFinalization data={{ ...data, days, slots: candidates }} />);
+  fireEvent.click(screen.getByTestId('finalize-day-day0'));
+  fireEvent.click(screen.getByRole('button', { name: /時間を選択・変更/ }));
+  fireEvent.click(screen.getByTestId('finalize-time-time0'));
+  fireEvent.click(screen.getByRole('button', { name: '次の候補日' }));
+  fireEvent.click(screen.getByTestId('finalize-day-day7'));
+  fireEvent.click(screen.getByRole('button', { name: '前の候補日' }));
+  expect(screen.getByTestId('finalize-time-time0')).toBeChecked();
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: '1' } });
+  expect(screen.getByTestId('finalize-day-day7')).toBeChecked();
+  fireEvent.click(screen.getByTestId('date-first-finalize-review'));
+  const dialog = screen.getByRole('dialog');
+  expect(dialog).toHaveTextContent('10:00〜10:30');
+  expect(dialog).toHaveTextContent('時間未定');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'この内容で確定' }));
+  await waitFor(() =>
+    expect(saveDateFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ dayIds: ['day0', 'day7'], timeIds: ['time0'] }),
+    ),
+  );
+});
+
+it('解除内容を明示し、変更のない日付は件数だけを確認する', () => {
+  render(
+    <DateFirstFinalization
+      data={{
+        ...data,
+        days: data.days.map((day) => ({ ...day, confirmed: true })),
+        slots: data.slots.map((slot) => ({ ...slot, finalized: true })),
+      }}
+    />,
+  );
+  fireEvent.click(screen.getByTestId(`finalize-day-${ids[0]}`));
+  fireEvent.click(screen.getByTestId('date-first-finalize-review'));
+  const dialog = screen.getByRole('dialog');
+  expect(dialog).toHaveTextContent('変更なし 2日');
+  expect(dialog).toHaveTextContent('日時の確定を解除');
+  expect(dialog).toHaveTextContent('10:00〜11:00');
+  expect(dialog).not.toHaveTextContent('2026/11/8');
 });

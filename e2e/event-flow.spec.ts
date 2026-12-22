@@ -128,6 +128,10 @@ test('手動選択した候補だけでイベントを作成する', async ({ pa
   await slots.first().click();
   await expect(slots.first()).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: '次へ', exact: true }).click();
+  const summary = page.getByTestId('create-step-3');
+  await expect(summary).toContainText('選択した日時（1件）');
+  await expect(summary).toContainText('10:00〜');
+  await expect(summary).not.toContainText('時間帯:');
   await page.getByLabel('利用規約').check();
   await page.getByRole('button', { name: /イベントを作成/ }).click();
   await page.waitForURL(/\/event\//);
@@ -164,6 +168,7 @@ test.describe.serial('イベントE2Eフロー', () => {
       await timeInputs[1].fill('15:00');
     }
     await page.getByRole('button', { name: /次へ/ }).click();
+    await expect(page.getByTestId('create-step-3')).toContainText('時間帯:');
     const termsCheckbox = page.getByLabel('利用規約');
     if (await termsCheckbox.isVisible()) {
       await termsCheckbox.check();
@@ -240,7 +245,9 @@ test.describe.serial('イベントE2Eフロー', () => {
     await expect(dateCells.first()).toHaveText('○');
     await expect(dateCells.nth(1)).toHaveText('○');
     await participantPage.getByRole('button', { name: '確認へ進む' }).click();
-    await expect(participantPage.getByText(`お名前: ${participantName}`)).toBeVisible();
+    await expect(
+      participantPage.getByTestId('availability-step-confirm').getByText(participantName),
+    ).toBeVisible();
     await participantPage.getByLabel(/利用規約/).check();
     await participantPage.getByRole('button', { name: /回答を送信/ }).click();
     await participantPage.waitForURL(/\/input\/complete\?participant_id=/);

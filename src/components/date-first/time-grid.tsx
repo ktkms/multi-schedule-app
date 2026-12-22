@@ -90,10 +90,10 @@ export default function DateFirstTimeGrid({
         <button
           type="button"
           className={`${cellWidth} min-h-11 disabled:opacity-30`}
-          disabled={disabled || start <= 0}
+          disabled={disabled || readOnly || start <= 0}
           aria-label="表示を1時間早める"
           onClick={() => {
-            if (!readOnly) setStart(Math.max(0, start - 60));
+            setStart(Math.max(0, start - 60));
           }}
         >
           <Plus size={18} className="text-primary mx-auto" aria-hidden="true" />
@@ -127,10 +127,10 @@ export default function DateFirstTimeGrid({
               <button
                 type="button"
                 className="min-h-11 disabled:opacity-30"
-                disabled={disabled || end >= 1800}
+                disabled={disabled || readOnly || end >= 1800}
                 aria-label="表示を1時間後ろに延ばす"
                 onClick={() => {
-                  if (!readOnly) setEnd(Math.min(1800, end + 60));
+                  setEnd(Math.min(1800, end + 60));
                 }}
               >
                 <Plus size={18} className="text-primary mx-auto" aria-hidden="true" />

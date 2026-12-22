@@ -1,5 +1,6 @@
 'use client';
 
+import SelectedSlots from './common/selected-slots';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { submitAvailability, checkParticipantExists } from '@/lib/actions';
 import TermsCheckbox from './terms/terms-checkbox';
@@ -7,7 +8,7 @@ import useScrollToError from '@/hooks/useScrollToError';
 import WizardProgress from '@/components/common/wizard-progress';
 import useSelectionDragController from '@/hooks/useSelectionDragController';
 import useHapticsFeedback from '@/hooks/useHapticsFeedback';
-import { addDays, format, startOfWeek } from 'date-fns';
+import { addDays, format, isSameDay, startOfWeek } from 'date-fns';
 import WeekNavigationBar from './week-navigation-bar';
 import { useRouter } from 'next/navigation';
 import ConfirmationModal from './common/confirmation-modal';
@@ -1135,9 +1136,22 @@ export default function AvailabilityForm({
     proceedToHeatmap();
   }, [applyWeekdaySelections, proceedToHeatmap, trackAnswerStepCompleted]);
 
-  const selectedAvailableCount = useMemo(
-    () => Object.values(selectedDates).filter(Boolean).length,
-    [selectedDates],
+  const availableSlots = useMemo(
+    () =>
+      currentStep !== confirmStep
+        ? []
+        : eventDates
+            .filter((date) => selectedDates[date.id])
+            .map((date) => {
+              const start = new Date(date.start_time);
+              const end = new Date(date.end_time);
+              return {
+                date: start,
+                startTime: format(start, 'HH:mm'),
+                endTime: format(end, isSameDay(start, end) ? 'HH:mm' : 'yyyy/MM/dd HH:mm'),
+              };
+            }),
+    [currentStep, confirmStep, eventDates, selectedDates],
   );
   const insertedAccountDatesLabel = useMemo(() => {
     if (!isAuthenticated) return null;
@@ -1629,27 +1643,13 @@ export default function AvailabilityForm({
 
         {currentStep === confirmStep && (
           <section className="space-y-4" data-testid="availability-step-confirm">
-            <div className="bg-base-200 rounded-lg p-3 text-sm">
-              <p>お名前: {name || '未入力'}</p>
-              <p>参加可能枠（○）: {selectedAvailableCount}件</p>
-              <details className="mt-2">
-                <summary className="cursor-pointer">選択した日時を確認</summary>
-                <ul
-                  className="mt-2 max-h-24 space-y-1 overflow-y-auto overscroll-contain"
-                  tabIndex={0}
-                  aria-label="選択した日時の一覧"
-                >
-                  {eventDates
-                    .filter((date) => selectedDates[date.id])
-                    .map((date) => (
-                      <li key={date.id}>
-                        {format(new Date(date.start_time), 'yyyy/MM/dd')}{' '}
-                        {format(new Date(date.start_time), 'HH:mm')}〜
-                        {format(new Date(date.end_time), 'yyyy/MM/dd HH:mm')}
-                      </li>
-                    ))}
-                </ul>
-              </details>
+            <div className="text-sm">
+              <p className="wrap-anywhere mb-3 text-lg font-semibold">
+                <span className="sr-only">お名前: </span>
+                {name || '未入力'}
+              </p>
+              <p className="font-semibold">参加可能枠（○）: {availableSlots.length}件</p>
+              <SelectedSlots slots={availableSlots} />
             </div>
 
             <div>
