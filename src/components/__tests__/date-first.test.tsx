@@ -4,6 +4,7 @@ import DateFirstEventView from '@/components/date-first/event';
 import DateFirstTimeGrid from '@/components/date-first/time-grid';
 import {
   getDateFirstAnswer,
+  getDateFirstComparison,
   getDateFirstDayDetails,
   saveDateFirst,
 } from '@/lib/date-first-actions';
@@ -15,6 +16,7 @@ jest.mock('@/components/event-history', () => ({ __esModule: true, default: () =
 jest.mock('@/lib/date-first-actions', () => ({
   saveDateFirst: jest.fn(),
   getDateFirstAnswer: jest.fn(),
+  getDateFirstComparison: jest.fn(),
   getDateFirstDayDetails: jest.fn(),
 }));
 jest.mock('@/lib/event-history-actions', () => ({
@@ -545,15 +547,19 @@ it('時間回答の入口では本人の既存回答を継続し、初回回答�
   );
 });
 it('参加者を非表示にすると、ヒートマップの人数も選択対象に揃う', async () => {
-  jest.mocked(getDateFirstAnswer).mockResolvedValue({
-    ...answer,
-    days: [{ ...answer.days[0], status: 'yes', comment: null, intervals: [] }],
-  });
+  jest
+    .mocked(getDateFirstComparison)
+    .mockResolvedValue([
+      { id: participant, days: [{ id: ids[0], status: 'yes', hasComment: false }], times: [] },
+    ]);
   render(<DateFirstEventView data={data} />);
   const summary = screen.getByText('参加者の表示・共通日程の共有');
   const panel = summary.closest('details')!;
   fireEvent.click(summary);
-  const participantButton = await within(panel).findByRole('button', { name: '参加者' });
+  const participantButton = await within(panel).findByRole('button', {
+    name: '参加者',
+    pressed: false,
+  });
   fireEvent.click(participantButton);
   expect(screen.getByTestId(`day-results-${ids[0]}`)).toHaveAccessibleName(/回答なし、未回答0人/);
   expect(screen.getByText('表示0人 / 参加者1人')).toBeInTheDocument();
@@ -606,5 +612,104 @@ it('競合時は入力を保持し、最新確認後も未編集コメントを�
   await waitFor(() => expect(saveDateFirst).toHaveBeenCalledTimes(2));
   expect(saveDateFirst).toHaveBeenLastCalledWith(
     expect.objectContaining({ revision: '1', changes: [{ id: ids[0], status: 'yes' }] }),
+  );
+});
+
+it('日付共有は連日の○を分け、△と連続時間を含めない', async () => {
+  jest.mocked(getDateFirstComparison).mockResolvedValue([
+    {
+      id: participant,
+      days: ids.map((id, i) => ({ id, status: i === 2 ? 'maybe' : 'yes', hasComment: false })),
+      times: [],
+    },
+  ]);
+  render(
+    <DateFirstEventView
+      data={{ ...data, event: { ...data.event, stage: 'days', baseRanges: [[1080, 1320]] } }}
+    />,
+  );
+  fireEvent.click(screen.getByText('参加者の表示・共通日程の共有'));
+  const open = await screen.findByTestId('share-preview-open');
+  await waitFor(() => expect(open).toBeEnabled());
+  fireEvent.click(open);
+  const preview = await screen.findByTestId('share-preview');
+  expect(preview).toHaveTextContent('予定時間帯：18:00〜22:00');
+  expect(preview).toHaveTextContent('2026/11/7(土)');
+  expect(preview).toHaveTextContent('2026/11/8(日)');
+  expect(preview).not.toHaveTextContent('2026/11/9');
+  expect(within(preview).queryByTestId('share-duration')).toBeNull();
+});
+it('時間だけを編集中に△が×へ変わってもIDだけの変更を再送しない', async () => {
+  jest
+    .mocked(saveDateFirst)
+    .mockResolvedValue({ success: false, code: 'stale_revision', message: '競合' });
+  jest.mocked(getDateFirstAnswer).mockResolvedValue({
+    ...answer,
+    dayRevision: '1',
+    days: [{ ...answer.days[0], status: 'no', intervals: [] }],
+  });
+  render(<DateFirstAnswerEditor data={data} initialAnswer={answer} kind="days" />);
+  fireEvent.click(screen.getByRole('button', { name: '11:00〜12:00' }), { detail: 0 });
+  await reviewAndSave();
+  fireEvent.click(await screen.findByRole('button', { name: '最新内容を踏まえて編集を続ける' }));
+  fireEvent.click(screen.getByTestId(`day-${ids[1]}-yes`), { detail: 0 });
+  fireEvent.click(screen.getByTestId('date-first-answer-review'));
+  continuePastUnanswered();
+  fireEvent.click(screen.getByRole('button', { name: 'この内容で保存' }));
+  await waitFor(() =>
+    expect(saveDateFirst).toHaveBeenLastCalledWith(
+      expect.objectContaining({ revision: '1', changes: [{ id: ids[1], status: 'yes' }] }),
+    ),
+  );
+});
+
+it('参加者を切り替えても再取得せず、詳細時間の○と×、未回答を再集計する', async () => {
+  const second = '88888888-8888-4888-8888-888888888888';
+  jest.mocked(getDateFirstComparison).mockResolvedValue([
+    { id: participant, days: [], times: [{ id: slots[0], availability: true }] },
+    { id: second, days: [], times: [{ id: slots[0], availability: false }] },
+  ]);
+  render(
+    <DateFirstEventView
+      data={{ ...data, participants: [...data.participants, { id: second, name: '二人目' }] }}
+    />,
+  );
+  expect(getDateFirstComparison).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('参加者の表示・共通日程の共有'));
+  const toggle = await screen.findByRole('button', { name: '二人目', pressed: false });
+  fireEvent.click(screen.getByRole('button', { name: '2026/11/7(土)' }));
+  expect(screen.getByText('○1・×1・未回答0')).toBeInTheDocument();
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByText('○1・×0・未回答0')).toBeInTheDocument();
+  expect(screen.getByText('○0・×0・未回答1')).toBeInTheDocument();
+  expect(getDateFirstComparison).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByTestId('share-preview-open'));
+  expect(await screen.findByTestId('share-duration')).toBeInTheDocument();
+  expect(screen.getByTestId('share-preview-text')).toHaveTextContent('10:00-11:00');
+});
+
+it('保存済みの×を未回答に戻し、○に変更しても同じ時間枠だけが更新される', async () => {
+  render(
+    <DateFirstAnswerEditor
+      data={data}
+      kind="times"
+      initialAnswer={{
+        ...answer,
+        times: [{ id: slots[0], availability: false, source: 'manual' }],
+      }}
+    />,
+  );
+  const no = screen.getByRole('button', { name: '10:00〜11:00 × 参加不可', pressed: true });
+  const yes = screen.getByRole('button', { name: '10:00〜11:00 ○ 参加可能', pressed: false });
+  fireEvent.click(no);
+  expect(no).toHaveAttribute('aria-pressed', 'false');
+  expect(yes).toHaveAttribute('aria-pressed', 'false');
+  fireEvent.click(yes);
+  expect(yes).toHaveAttribute('aria-pressed', 'true');
+  expect(no).toHaveAttribute('aria-pressed', 'false');
+  await reviewAndSave();
+  expect(saveDateFirst).toHaveBeenCalledWith(
+    expect.objectContaining({ changes: [{ id: slots[0], availability: true }] }),
   );
 });

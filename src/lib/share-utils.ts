@@ -16,6 +16,44 @@ export type AvailableDatesOptions = {
   requiredParticipantIds?: string[];
 };
 
+function groupParticipants(availabilities: ShareAvailability[]) {
+  const participantsByDate = new Map<string, Set<string>>();
+  for (const answer of availabilities) {
+    if (!answer.availability) continue;
+    const participants = participantsByDate.get(answer.event_date_id) ?? new Set<string>();
+    participants.add(answer.participant_id);
+    participantsByDate.set(answer.event_date_id, participants);
+  }
+  return participantsByDate;
+}
+
+export type ShareDaySchedule = { days: { id: string; label: string }[]; timeLabel: string };
+
+/** 日付の○は予定時間帯だけに適用し、隣接する候補日を結合しない。 */
+export function buildAvailableDaysMessage(
+  schedule: ShareDaySchedule,
+  availabilities: ShareAvailability[],
+  minCount: number,
+  requiredIds: string[],
+) {
+  const groups = groupParticipants(availabilities);
+  const candidates = schedule.days.filter(({ id }) => {
+    const group = groups.get(id);
+    return group && group.size >= minCount && requiredIds.every((person) => group.has(person));
+  });
+  const heading = `[${minCount}人以上の共通日程]`;
+  return {
+    hasCandidates: candidates.length > 0,
+    message: candidates.length
+      ? [
+          heading,
+          `予定時間帯：${schedule.timeLabel}`,
+          ...candidates.map((day) => `- ${day.label}`),
+        ].join('\n')
+      : heading + '\n該当する日程がありません',
+  };
+}
+
 /** 保存済みの壁時計時刻をUTC座標へ載せ、端末のタイムゾーンと夏時間を介さず比較する。 */
 const toShareWallClockDate = (value: string): Date => {
   const match = value.match(
@@ -44,13 +82,7 @@ export function findAvailableDateRanges(
   )
     return [];
 
-  const participantsByDate = new Map<string, Set<string>>();
-  for (const answer of availabilities) {
-    if (!answer.availability) continue;
-    const participants = participantsByDate.get(answer.event_date_id) ?? new Set<string>();
-    participants.add(answer.participant_id);
-    participantsByDate.set(answer.event_date_id, participants);
-  }
+  const participantsByDate = groupParticipants(availabilities);
   const slots = dates
     .map((date) => ({
       start: toShareWallClockDate(date.start_time),

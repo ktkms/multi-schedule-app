@@ -144,3 +144,21 @@ it('時刻ピッカーで翌朝の表示時間を設定し、重複しない候�
     ),
   );
 });
+
+it('終日は時間帯の複数選択と排他的に切り替えられる', () => {
+  render(<DateFirstCreate />);
+  fireEvent.change(screen.getByTestId('date-first-title'), { target: { value: '会食' } });
+  fireEvent.click(screen.getByTestId('date-first-create-next'));
+  const morning = screen.getByRole('button', { name: '朝（6〜12時）' });
+  const night = screen.getByRole('button', { name: '夜（18〜24時）' });
+  const all = screen.getByRole('button', { name: '終日（0〜24時）' });
+  fireEvent.click(morning);
+  fireEvent.click(night);
+  fireEvent.click(all);
+  expect(morning).toHaveAttribute('aria-pressed', 'false');
+  expect(night).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.getByText('選択した時間帯：0:00〜24:00')).toBeInTheDocument();
+  fireEvent.click(night);
+  expect(all).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.getByText('選択した時間帯：18:00〜24:00')).toBeInTheDocument();
+});

@@ -3,12 +3,21 @@
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useTransition,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { Circle, MessageSquare, Triangle, X, Clock3, ArrowRight } from 'lucide-react';
+import {
+  Circle,
+  MessageSquarePlus,
+  MessageSquareText,
+  Triangle,
+  X,
+  Clock3,
+  ArrowRight,
+} from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { z } from 'zod';
 import { getDateFirstAnswer, saveDateFirst } from '@/lib/date-first-actions';
@@ -29,11 +38,36 @@ import TermsCheckbox from '@/components/terms/terms-checkbox';
 import DateFirstTimeGrid from './time-grid';
 
 type Status = 'yes' | 'maybe' | 'no' | null;
-const statusLabels = {
-  yes: '予定の時間帯すべてに参加可能',
-  maybe: '条件付きで参加可能',
-  no: '参加不可',
+const choices = {
+  yes: {
+    icon: Circle,
+    symbol: '○',
+    label: '予定の時間帯すべてに参加可能',
+    legend: '全時間参加',
+  },
+  maybe: {
+    icon: Triangle,
+    symbol: '△',
+    label: '条件付きで参加可能',
+    legend: '条件付き',
+  },
+  no: { icon: X, symbol: '×', label: '参加不可', legend: '参加不可' },
 };
+function choiceStyle(selected: boolean) {
+  return `grid min-h-11 shrink-0 cursor-pointer place-items-center rounded-lg ${selected ? 'bg-primary text-primary-content' : 'text-base-content/65 hover:bg-base-300'}`;
+}
+function AnswerMark({ status }: { status: Status }) {
+  const Icon = status && choices[status].icon;
+  return (
+    <span
+      className="inline-flex min-h-6 items-center text-sm"
+      role="img"
+      aria-label={symbol(status)}
+    >
+      {Icon ? <Icon size={18} aria-hidden="true" /> : '未回答'}
+    </span>
+  );
+}
 type DraftDay = {
   status: Status;
   comment: string;
@@ -42,8 +76,23 @@ type DraftDay = {
   commentDirty: boolean;
   intervalsDirty: boolean;
 };
-const symbol = (value: Status) =>
-  value === 'yes' ? '○' : value === 'maybe' ? '△' : value === 'no' ? '×' : '未回答';
+/** 競合で回答状態が変わった場合も入力は下書きに残し、現在の状態で保存できる項目だけを送る。 */
+function changedDays(days: Record<string, DraftDay>) {
+  return Object.entries(days)
+    .filter(
+      ([, d]) =>
+        d.statusDirty ||
+        (d.commentDirty && d.status !== null) ||
+        (d.intervalsDirty && d.status === 'maybe'),
+    )
+    .map(([id, d]) => ({
+      id,
+      ...(d.statusDirty ? { status: d.status } : {}),
+      ...(d.commentDirty && d.status !== null ? { comment: d.comment } : {}),
+      ...(d.status === 'maybe' && d.intervalsDirty ? { intervals: d.intervals } : {}),
+    }));
+}
+const symbol = (value: Status) => (value ? choices[value].symbol : '未回答');
 const sameIntervals = (a: DayInterval[], b: DayInterval[]) =>
   a.length === b.length && a.every(([lo, hi], i) => lo === b[i][0] && hi === b[i][1]);
 const initialDays = (
@@ -161,14 +210,7 @@ export default function DateFirstAnswerEditor({
       rowMotion.current.set(id, { height, animation });
     }
   }, [days, comments, dragging]);
-  const dayChanges = Object.entries(days)
-    .filter(([, d]) => d.statusDirty || d.commentDirty || d.intervalsDirty)
-    .map(([id, d]) => ({
-      id,
-      ...(d.statusDirty ? { status: d.status } : {}),
-      ...(d.commentDirty && d.status !== null ? { comment: d.comment } : {}),
-      ...(d.status === 'maybe' && d.intervalsDirty ? { intervals: d.intervals } : {}),
-    }));
+  const dayChanges = changedDays(days);
   const timeChanges = Object.entries(times).map(([id, availability]) => ({ id, availability }));
   const timeEditorDirty =
     timeEditor !== null &&
@@ -314,19 +356,30 @@ export default function DateFirstAnswerEditor({
   };
   const changeDay = (id: string, update: Partial<DraftDay>) =>
     setDays((old) => ({ ...old, [id]: { ...old[id], ...update } }));
+  const savedTimes = useMemo(
+    () => new Map(baseline?.times.map((row) => [row.id, row.availability])),
+    [baseline],
+  );
+  const slotsByDay = useMemo(() => {
+    const groups = new Map<string, DateFirstEvent['slots']>();
+    for (const slot of data.slots) {
+      const group = groups.get(slot.dayId);
+      if (group) group.push(slot);
+      else groups.set(slot.dayId, [slot]);
+    }
+    return groups;
+  }, [data.slots]);
   const timeValue = (id: string) =>
-    Object.hasOwn(times, id)
-      ? times[id]
-      : (baseline?.times.find((t) => t.id === id)?.availability ?? null);
+    Object.hasOwn(times, id) ? times[id] : (savedTimes.get(id) ?? null);
   const invalidName = !name.trim() || Array.from(name.trim()).length > 100;
   const unansweredDays = data.days.filter((day) => {
     if (kind === 'days') return days[day.id].status === null;
-    const slots = data.slots.filter((slot) => slot.dayId === day.id);
+    const slots = slotsByDay.get(day.id) ?? [];
     return day.target && slots.length > 0 && slots.every((slot) => timeValue(slot.id) === null);
   });
   const proposals = data.slots.filter(
     (slot) =>
-      !baseline?.times.some((t) => t.id === slot.id) &&
+      !savedTimes.has(slot.id) &&
       !Object.hasOwn(times, slot.id) &&
       days[slot.dayId]?.status === 'maybe' &&
       coversDayInterval(days[slot.dayId].intervals, slot.start, slot.end),
@@ -479,23 +532,12 @@ export default function DateFirstAnswerEditor({
                 </span>
               </span>
               <span className="text-base-content/75 mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
-                <span className="inline-flex items-center gap-1">
-                  <Circle className="text-primary" strokeWidth={2.5} size={15} aria-hidden="true" />
-                  全時間参加
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Triangle
-                    className="text-[color-mix(in_oklab,var(--color-warning)_65%,var(--color-base-content))]"
-                    strokeWidth={2.5}
-                    size={15}
-                    aria-hidden="true"
-                  />
-                  条件付き
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <X size={16} aria-hidden="true" />
-                  参加不可
-                </span>
+                {Object.values(choices).map(({ icon: Icon, legend }) => (
+                  <span key={legend} className="inline-flex items-center gap-1">
+                    <Icon size={15} strokeWidth={2.5} aria-hidden="true" />
+                    {legend}
+                  </span>
+                ))}
               </span>
             </p>
           )}
@@ -522,17 +564,16 @@ export default function DateFirstAnswerEditor({
                       </span>
                       <div className="bg-base-200 flex rounded-xl p-1">
                         {(['yes', 'maybe', 'no'] as const).map((status) => {
-                          const Icon =
-                            status === 'yes' ? Circle : status === 'maybe' ? Triangle : X;
+                          const { icon: Icon, label } = choices[status];
                           return (
                             <button
                               key={status}
                               type="button"
                               data-day-status={day.id}
                               data-testid={`day-${day.id}-${status}`}
-                              className={`grid min-h-11 w-10 shrink-0 cursor-pointer touch-none place-items-center rounded-lg min-[370px]:w-12 sm:w-14 ${draft.status !== status ? 'text-base-content/65 hover:bg-base-300' : status === 'yes' ? 'bg-primary text-primary-content' : status === 'maybe' ? 'bg-warning text-warning-content' : 'bg-base-content text-base-100'}`}
-                              aria-label={`${candidateDayLabel(day.date)} ${symbol(status)} ${statusLabels[status]}`}
-                              title={statusLabels[status]}
+                              className={`${choiceStyle(draft.status === status)} w-10 touch-none min-[370px]:w-12 sm:w-14`}
+                              aria-label={`${candidateDayLabel(day.date)} ${symbol(status)} ${label}`}
+                              title={label}
                               aria-pressed={draft.status === status}
                               onPointerDown={(e) => startGesture(e, day.id, status)}
                               onClick={(e) => {
@@ -555,6 +596,13 @@ export default function DateFirstAnswerEditor({
                         className={`btn btn-ghost min-h-11 w-10 shrink-0 rounded-xl px-0 sm:w-11 ${draft.comment || comments.has(day.id) ? 'text-primary bg-primary/10' : 'text-base-content/60'}`}
                         aria-label={`${candidateDayLabel(day.date)}のコメント${draft.comment ? '（入力済み）' : ''}`}
                         aria-expanded={comments.has(day.id)}
+                        title={
+                          comments.has(day.id)
+                            ? 'コメント欄を閉じる'
+                            : draft.comment
+                              ? 'コメントを編集'
+                              : 'コメントを追加'
+                        }
                         disabled={displayStatus === null}
                         onClick={() => {
                           if (dragging || draft.status === null) return;
@@ -567,12 +615,11 @@ export default function DateFirstAnswerEditor({
                           });
                         }}
                       >
-                        <span className="relative inline-flex" aria-hidden="true">
-                          <MessageSquare size={20} />
-                          {draft.comment && (
-                            <span className="bg-primary absolute -right-0.5 -top-0.5 size-1.5 rounded-full" />
-                          )}
-                        </span>
+                        {draft.comment ? (
+                          <MessageSquareText size={20} aria-hidden="true" />
+                        ) : (
+                          <MessageSquarePlus size={20} aria-hidden="true" />
+                        )}
                       </button>
                     </div>
                     {displayStatus === 'maybe' && (
@@ -646,39 +693,39 @@ export default function DateFirstAnswerEditor({
                   △の時間から提案を確認
                 </button>
               )}
-              {data.slots
-                .filter((s) => s.dayId === selectedDay)
-                .map((slot) => (
+              {(slotsByDay.get(selectedDay) ?? []).map((slot) => {
+                const time = `${formatDayMinute(slot.start)}〜${formatDayMinute(slot.end)}`;
+                const current = timeValue(slot.id);
+                return (
                   <div key={slot.id} className="flex items-center justify-between gap-3">
-                    <span className="tabular-nums">
-                      {formatDayMinute(slot.start)}〜{formatDayMinute(slot.end)}
-                    </span>
-                    <div className="flex gap-2">
-                      {[true, false].map((value) => (
-                        <button
-                          key={String(value)}
-                          type="button"
-                          data-testid={`time-${slot.id}-${value}`}
-                          className={`btn min-h-11 w-11 shrink-0 px-0 ${timeValue(slot.id) === value ? 'btn-primary' : 'btn-ghost'}`}
-                          aria-label={`${formatDayMinute(slot.start)}〜${formatDayMinute(slot.end)} ${value ? '○' : '×'}`}
-                          aria-pressed={timeValue(slot.id) === value}
-                          onClick={() =>
-                            setTimes((old) => ({
-                              ...old,
-                              [slot.id]: timeValue(slot.id) === value ? null : value,
-                            }))
-                          }
-                        >
-                          {value ? (
-                            <Circle size={20} aria-hidden="true" />
-                          ) : (
-                            <X size={20} aria-hidden="true" />
-                          )}
-                        </button>
-                      ))}
+                    <span className="tabular-nums">{time}</span>
+                    <div className="bg-base-200 flex rounded-xl p-1">
+                      {(['yes', 'no'] as const).map((status) => {
+                        const value = status === 'yes';
+                        const selected = current === value;
+                        const { icon: Icon, symbol } = choices[status];
+                        const label = value ? '参加可能' : '参加不可';
+                        return (
+                          <button
+                            key={status}
+                            type="button"
+                            data-testid={`time-${slot.id}-${value}`}
+                            className={`${choiceStyle(selected)} w-12 sm:w-14`}
+                            aria-label={`${time} ${symbol} ${label}`}
+                            title={label}
+                            aria-pressed={selected}
+                            onClick={() =>
+                              setTimes((old) => ({ ...old, [slot.id]: selected ? null : value }))
+                            }
+                          >
+                            <Icon size={20} strokeWidth={selected ? 2.6 : 2} aria-hidden="true" />
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
-                ))}
+                );
+              })}
               {data.slots.length === 0 && (
                 <p ref={noSlots} tabIndex={-1}>
                   時間候補はまだありません。イベント画面で候補を設定してください。
@@ -863,8 +910,6 @@ export default function DateFirstAnswerEditor({
                     const day = data.days.find((d) => d.id === change.id)!;
                     const draft = days[change.id];
                     const previous = baseline?.days.find((d) => d.id === change.id);
-                    const Icon =
-                      draft.status === 'yes' ? Circle : draft.status === 'maybe' ? Triangle : X;
                     const removed: string[] = [];
                     if (
                       previous?.comment &&
@@ -881,17 +926,7 @@ export default function DateFirstAnswerEditor({
                       <li key={change.id} className="space-y-1">
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                           <p className="font-medium">{candidateDayLabel(day.date)}</p>
-                          <span
-                            className="inline-flex min-h-6 items-center text-sm"
-                            role="img"
-                            aria-label={symbol(draft.status)}
-                          >
-                            {draft.status === null ? (
-                              '未回答'
-                            ) : (
-                              <Icon size={18} aria-hidden="true" />
-                            )}
-                          </span>
+                          <AnswerMark status={draft.status} />
                         </div>
                         {draft.status === 'maybe' && draft.intervals.length > 0 && (
                           <p className="text-sm tabular-nums">{dayIntervalText(draft.intervals)}</p>
@@ -913,8 +948,8 @@ export default function DateFirstAnswerEditor({
               <p>時間の回答は変更しません。</p>
             ) : (
               data.days.map((day) => {
-                const slots = data.slots.filter(
-                  (slot) => slot.dayId === day.id && Object.hasOwn(times, slot.id),
+                const slots = (slotsByDay.get(day.id) ?? []).filter((slot) =>
+                  Object.hasOwn(times, slot.id),
                 );
                 if (slots.length === 0) return null;
                 return (
@@ -926,21 +961,9 @@ export default function DateFirstAnswerEditor({
                           <span className="min-w-36 tabular-nums">
                             {formatDayMinute(slot.start)}〜{formatDayMinute(slot.end)}
                           </span>
-                          <span
-                            className="inline-flex min-h-6 items-center"
-                            role="img"
-                            aria-label={
-                              times[slot.id] === null ? '未回答' : times[slot.id] ? '○' : '×'
-                            }
-                          >
-                            {times[slot.id] === null ? (
-                              '未回答'
-                            ) : times[slot.id] ? (
-                              <Circle size={18} aria-hidden="true" />
-                            ) : (
-                              <X size={18} aria-hidden="true" />
-                            )}
-                          </span>
+                          <AnswerMark
+                            status={times[slot.id] === null ? null : times[slot.id] ? 'yes' : 'no'}
+                          />
                         </li>
                       ))}
                     </ul>

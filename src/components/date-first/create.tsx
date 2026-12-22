@@ -23,7 +23,7 @@ const presets: { label: string; icon: typeof Sun; range: DayInterval }[] = [
   { label: '朝', icon: Sunrise, range: [360, 720] },
   { label: '昼', icon: Sun, range: [720, 1080] },
   { label: '夜', icon: Moon, range: [1080, 1440] },
-  { label: '全日', icon: SunMoon, range: [0, 1440] },
+  { label: '終日', icon: SunMoon, range: [0, 1440] },
 ];
 
 /** 日付だけの作成を明示し、旧日時先行型とは別の保存境界へ送る。 */
@@ -162,25 +162,21 @@ export default function DateFirstCreate() {
                     <button
                       key={p.label}
                       type="button"
-                      aria-label={`${p.label === '全日' ? '終日' : p.label}（${p.range[0] / 60}〜${p.range[1] / 60}時）`}
+                      aria-label={`${p.label}（${p.range[0] / 60}〜${p.range[1] / 60}時）`}
                       className={`flex cursor-pointer flex-col items-center gap-1 rounded-xl border py-3 ${selected ? 'border-primary bg-primary/10 text-primary ring-primary ring-1' : 'border-base-300 hover:bg-base-200'}`}
                       aria-pressed={selected}
                       onClick={() => {
                         const next = selected
                           ? selectedPresets.filter((label) => label !== p.label)
-                          : p.label === '全日'
-                            ? ['全日']
-                            : [...selectedPresets.filter((label) => label !== '全日'), p.label];
+                          : p.label === '終日'
+                            ? ['終日']
+                            : [...selectedPresets.filter((label) => label !== '終日'), p.label];
                         const nextRanges = mergeDayIntervals(
                           presets
                             .filter((preset) => next.includes(preset.label))
                             .map((preset) => preset.range),
                         );
-                        const full =
-                          nextRanges.length === 1 &&
-                          nextRanges[0][0] === 0 &&
-                          nextRanges[0][1] === 1440;
-                        setSelectedPresets(full ? ['全日'] : next);
+                        setSelectedPresets(next);
                         setRanges(nextRanges);
                         if (nextRanges.length <= 1) {
                           const [lo, hi] = nextRanges[0] ?? [600, 1320];
@@ -195,9 +191,7 @@ export default function DateFirstCreate() {
                       }}
                     >
                       <p.icon aria-hidden="true" size={20} />
-                      <span className="text-sm font-semibold">
-                        {p.label === '全日' ? '終日' : p.label}
-                      </span>
+                      <span className="text-sm font-semibold">{p.label}</span>
                       <span className="text-xs tabular-nums">
                         {p.range[0] / 60}〜{p.range[1] / 60}時
                       </span>

@@ -1,16 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MessageSquare, X } from 'lucide-react';
 import { useDeviceDetect } from '@/hooks/useDeviceDetect';
-import { getDateFirstDayDetails, getDateFirstAnswer } from '@/lib/date-first-actions';
-import {
-  type DateFirstEvent,
-  type DateFirstAnswer,
-  type DayDetails,
-  formatDayMinute,
-} from '@/lib/date-first-schema';
+import { getDateFirstDayDetails, getDateFirstComparison } from '@/lib/date-first-actions';
+import { type DateFirstEvent, type DayDetails, formatDayMinute } from '@/lib/date-first-schema';
 import { candidateDayLabel, dayIntervalText } from '@/lib/date-first-ui';
 import { addEventToHistory, getEventHistory } from '@/lib/utils';
 import { recordEventHistory } from '@/lib/event-history-actions';
@@ -21,6 +16,7 @@ import DateFirstDayHeatmap from './day-heatmap';
 import ExistingAnswerMenu from '@/components/event-client/existing-answer-menu';
 import EventHistory from '@/components/event-history';
 import EventAnswerLinkEditor from '@/components/event-client/event-answer-link-editor';
+import ParticipantToggle from '@/components/event-client/participant-toggle';
 import ShareAvailableDatesButton from '@/components/share-available-dates-button';
 
 function DayResults({
@@ -177,6 +173,38 @@ function DayResults({
   );
 }
 
+type ComparisonAnswers = Awaited<ReturnType<typeof getDateFirstComparison>>;
+
+/** 日付は○だけを共有し、詳細時間では候補日の翌日分も壁時計時刻に戻す。 */
+function buildShareData(data: DateFirstEvent, answers: ComparisonAnswers, kind: 'days' | 'times') {
+  const availabilities = answers.flatMap((answer) => {
+    const rows =
+      kind === 'days'
+        ? answer.days.filter((row) => row.status === 'yes')
+        : answer.times.filter((row) => row.availability);
+    return rows.map((row) => ({
+      participant_id: answer.id,
+      event_date_id: row.id,
+      availability: true,
+    }));
+  });
+  if (kind === 'days')
+    return {
+      availabilities,
+      daySchedule: {
+        days: data.days.map((day) => ({ id: day.id, label: candidateDayLabel(day.date) })),
+        timeLabel: dayIntervalText(data.event.baseRanges),
+      },
+    };
+  const midnight = new Map(data.days.map((day) => [day.id, Date.parse(day.date + 'T00:00:00Z')]));
+  const eventDates = data.slots.map((slot) => {
+    const start = midnight.get(slot.dayId)!;
+    const at = (minute: number) => new Date(start + minute * 60000).toISOString().slice(0, 19);
+    return { id: slot.id, start_time: at(slot.start), end_time: at(slot.end) };
+  });
+  return { availabilities, eventDates };
+}
+
 /** 段階に応じた回答の入口と、日付・時間の集計を同じ画面にまとめる。 */
 export default function DateFirstEventView({
   data,
@@ -193,7 +221,7 @@ export default function DateFirstEventView({
   const [timeDays, setTimeDays] = useState<Set<string>>(new Set());
   const [linkedId, setLinkedId] = useState(myParticipantId);
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
-  const [comparisonAnswers, setComparisonAnswers] = useState<DateFirstAnswer[] | null>(null);
+  const [comparisonAnswers, setComparisonAnswers] = useState<ComparisonAnswers | null>(null);
   const [comparisonLoading, setComparisonLoading] = useState(false);
   const [comparisonError, setComparisonError] = useState(false);
   const loadComparison = async () => {
@@ -201,14 +229,10 @@ export default function DateFirstEventView({
     setComparisonLoading(true);
     setComparisonError(false);
     try {
-      const answers: DateFirstAnswer[] = [];
-      for (let i = 0; i < data.participants.length; i += 10) {
-        const batch = await Promise.all(
-          data.participants.slice(i, i + 10).map((p) => getDateFirstAnswer(data.event.token, p.id)),
-        );
-        if (batch.some((answer) => answer === null)) throw new Error('回答が変更されています');
-        answers.push(...batch.filter((answer): answer is DateFirstAnswer => answer !== null));
-      }
+      const answers = await getDateFirstComparison(data.event.token);
+      const ids = new Set(answers.map((answer) => answer.id));
+      if (ids.size !== data.participants.length || data.participants.some((p) => !ids.has(p.id)))
+        throw new Error('参加者が変更されています');
       setComparisonAnswers(answers);
     } catch {
       setComparisonError(true);
@@ -216,31 +240,43 @@ export default function DateFirstEventView({
       setComparisonLoading(false);
     }
   };
-  const visibleParticipants = data.participants.filter((p) => !excluded.has(p.id));
-  const visibleAnswers = comparisonAnswers?.filter((answer) => !excluded.has(answer.id));
-  const displayDays = data.days.map((day) => {
-    if (!visibleAnswers) return day;
-    const rows = visibleAnswers.map((answer) => answer.days.find((row) => row.id === day.id));
-    return {
-      ...day,
-      yes: rows.filter((row) => row?.status === 'yes').length,
-      maybe: rows.filter((row) => row?.status === 'maybe').length,
-      no: rows.filter((row) => row?.status === 'no').length,
-      unanswered: rows.filter((row) => !row?.status).length,
-      hasComment: rows.some((row) => row?.comment?.trim()),
-    };
-  });
-  const displaySlots = data.slots.map((slot) => {
-    if (!visibleAnswers) return slot;
-    const rows = visibleAnswers.map((answer) => answer.times.find((row) => row.id === slot.id));
-    return {
-      ...slot,
-      yes: rows.filter((row) => row?.availability === true).length,
-      no: rows.filter((row) => row?.availability === false).length,
-      unanswered: rows.filter((row) => row?.availability == null).length,
-    };
-  });
+  const visibleParticipants = useMemo(
+    () => data.participants.filter((p) => !excluded.has(p.id)),
+    [data.participants, excluded],
+  );
+  const visibleAnswers = useMemo(
+    () => comparisonAnswers?.filter((answer) => !excluded.has(answer.id)),
+    [comparisonAnswers, excluded],
+  );
+  const { displayDays, displaySlots } = useMemo(() => {
+    if (!visibleAnswers) return { displayDays: data.days, displaySlots: data.slots };
+    const empty = { yes: 0, no: 0, unanswered: visibleAnswers.length };
+    const displayDays = data.days.map((day) => ({ ...day, ...empty, maybe: 0, hasComment: false }));
+    const displaySlots = data.slots.map((slot) => ({ ...slot, ...empty }));
+    const days = new Map(displayDays.map((day) => [day.id, day]));
+    const slots = new Map(displaySlots.map((slot) => [slot.id, slot]));
+    for (const answer of visibleAnswers) {
+      for (const row of answer.days) {
+        const day = days.get(row.id);
+        if (!day) continue;
+        day[row.status]++;
+        day.unanswered--;
+        day.hasComment ||= row.hasComment;
+      }
+      for (const row of answer.times) {
+        const slot = slots.get(row.id);
+        if (!slot) continue;
+        slot[row.availability ? 'yes' : 'no']++;
+        slot.unanswered--;
+      }
+    }
+    return { displayDays, displaySlots };
+  }, [data.days, data.slots, visibleAnswers]);
   const currentKind = data.event.stage === 'times' && data.slots.length > 0 ? 'times' : 'days';
+  const share = useMemo(
+    () => visibleAnswers && buildShareData(data, visibleAnswers, currentKind),
+    [data, visibleAnswers, currentKind],
+  );
   const continuationId = linkedId ?? initialParticipantId;
   const [configurationOpen, setConfigurationOpen] = useState(openDateAddition);
   const [inspection, setInspection] = useState<{
@@ -644,70 +680,27 @@ export default function DateFirstEventView({
               {comparisonAnswers && (
                 <>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm">表示選択:</span>
-                    {data.participants.map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        className={`btn btn-outline btn-sm min-h-9 ${excluded.has(p.id) ? 'text-base-content/45 line-through' : ''}`}
-                        aria-pressed={!excluded.has(p.id)}
-                        onClick={() =>
-                          setExcluded((old) => {
-                            const next = new Set(old);
-                            if (next.has(p.id)) next.delete(p.id);
-                            else next.add(p.id);
-                            return next;
-                          })
-                        }
-                      >
-                        {p.name}
-                        {linkedId === p.id ? '（自分）' : ''}
-                      </button>
-                    ))}
+                    <ParticipantToggle
+                      participants={data.participants}
+                      myParticipantId={linkedId}
+                      isExcluded={(id) => excluded.has(id)}
+                      onToggle={(id) =>
+                        setExcluded((old) => {
+                          const next = new Set(old);
+                          if (next.has(id)) next.delete(id);
+                          else next.add(id);
+                          return next;
+                        })
+                      }
+                    />
                   </div>
-                  {visibleParticipants.length > 0 && (
+                  {share && visibleParticipants.length > 0 && (
                     <ShareAvailableDatesButton
                       key={visibleParticipants.map((p) => p.id).join(',') + currentKind}
                       eventTitle={data.event.title}
                       publicToken={token}
                       participants={visibleParticipants}
-                      eventDates={
-                        currentKind === 'days'
-                          ? displayDays.map((day) => ({
-                              id: day.id,
-                              start_time: `${day.date}T00:00:00`,
-                              end_time: `${day.date}T24:00:00`,
-                            }))
-                          : displaySlots.map((slot) => {
-                              const day = data.days.find((day) => day.id === slot.dayId)!;
-                              const start = new Date(`${day.date}T00:00:00Z`);
-                              start.setUTCMinutes(slot.start);
-                              const end = new Date(`${day.date}T00:00:00Z`);
-                              end.setUTCMinutes(slot.end);
-                              return {
-                                id: slot.id,
-                                start_time: start.toISOString().slice(0, 19),
-                                end_time: end.toISOString().slice(0, 19),
-                              };
-                            })
-                      }
-                      availabilities={visibleAnswers!.flatMap((answer) =>
-                        currentKind === 'days'
-                          ? answer.days
-                              .filter((row) => row.status === 'yes')
-                              .map((row) => ({
-                                participant_id: answer.id,
-                                event_date_id: row.id,
-                                availability: true,
-                              }))
-                          : answer.times
-                              .filter((row) => row.availability === true)
-                              .map((row) => ({
-                                participant_id: answer.id,
-                                event_date_id: row.id,
-                                availability: true,
-                              })),
-                      )}
+                      {...share}
                     />
                   )}
                   <p className="text-base-content/65 text-xs">

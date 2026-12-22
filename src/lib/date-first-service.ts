@@ -91,6 +91,42 @@ export async function readDateFirstEvent(publicToken: string) {
     db.release();
   }
 }
+/** 参加者比較に必要な記号とコメントの有無だけを、公開イベント単位で一括取得する。 */
+export async function readDateFirstComparison(publicToken: string) {
+  const token = dateFirstEventSchema.shape.event.shape.token.parse(publicToken);
+  const result = await authPool.query<{ id: string; days: unknown; times: unknown }>(
+    `
+    SELECT p.id,
+      coalesce((SELECT jsonb_agg(jsonb_build_object('id',r.candidate_day_id,'status',r.status,
+        'hasComment',coalesce(r.comment ~ '[^[:space:]　]',false)))
+        FROM public.event_day_responses r WHERE r.participant_id=p.id AND r.status IS NOT NULL),'[]') AS days,
+      coalesce((SELECT jsonb_agg(jsonb_build_object('id',r.event_date_id,'availability',r.availability))
+        FROM public.date_first_time_responses r
+        JOIN public.event_dates d ON d.id=r.event_date_id
+        JOIN public.event_candidate_days c ON c.id=d.candidate_day_id
+        WHERE r.participant_id=p.id AND r.availability IS NOT NULL AND d.retired_at IS NULL
+          AND CASE WHEN EXISTS(SELECT 1 FROM public.event_candidate_days WHERE event_id=e.id AND confirmed_at IS NOT NULL)
+          THEN c.confirmed_at IS NOT NULL ELSE c.prefinal_time_target END),'[]') AS times
+    FROM public.events e JOIN public.participants p ON p.event_id=e.id
+    WHERE e.public_token=$1 AND e.scheduling_mode='date_first'`,
+    [token],
+  );
+  return z
+    .array(
+      z.object({
+        id: z.uuid(),
+        days: z.array(
+          z.object({
+            id: z.uuid(),
+            status: z.enum(['yes', 'maybe', 'no']),
+            hasComment: z.boolean(),
+          }),
+        ),
+        times: z.array(z.object({ id: z.uuid(), availability: z.boolean() })),
+      }),
+    )
+    .parse(result.rows);
+}
 /** 公開リンク内の編集対象を取得する。参加者IDを本人認証としては扱わない。 */
 export async function readDateFirstAnswer(publicToken: string, participantId: string) {
   z.uuid().parse(participantId);

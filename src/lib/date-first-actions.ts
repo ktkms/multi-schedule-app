@@ -6,6 +6,7 @@ import {
   executeDateFirst,
   readDateFirstAnswer,
   readDateFirstDay,
+  readDateFirstComparison,
   readDateFirstScheduleDraft,
 } from './date-first-service';
 import { dateFirstCommandSchema } from './date-first-schema';
@@ -67,4 +68,9 @@ export async function getDateFirstAnswer(token: string, participantId: string) {
 /** 公開リンク内の日付詳細を、他の日付の展開状態と独立して取得する。 */
 export async function getDateFirstDayDetails(token: string, dayId: string) {
   return readDateFirstDay(token, dayId);
+}
+
+/** 共有リンクの参加者を絞り込むための回答一覧を取得する。 */
+export async function getDateFirstComparison(token: string) {
+  return readDateFirstComparison(token);
 }
