@@ -82,13 +82,11 @@ export default async function CreateEventPage({
   searchParams: Promise<{ mode?: string }>;
 }) {
   const { mode } = await searchParams;
-  const enabled = process.env.ENABLE_DATE_FIRST_SCHEDULING === 'true';
-  const dateFirst = enabled && mode === 'date';
-  const chooseMode = enabled && mode !== 'date' && mode !== 'time';
+  const dateFirst = mode === 'date';
+  const chooseMode = mode !== 'date' && mode !== 'time';
   return (
     <div className="app-page-narrow">
       <header className={chooseMode ? 'mb-2 pt-4 sm:pt-8' : 'page-header fade-in'}>
-        {!enabled && <p className="page-eyebrow">CREATE</p>}
         <h1 className="page-title">新しいイベントを作成</h1>
         {!chooseMode && (
           <p className="page-description">イベントを作成後、参加者への共有リンクが発行されます。</p>
@@ -138,7 +136,7 @@ export default async function CreateEventPage({
           </div>
         </section>
       )}
-      {enabled && !chooseMode && <CreateModeReset />}
+      {!chooseMode && <CreateModeReset />}
       {!chooseMode &&
         (dateFirst ? (
           <DateFirstCreate />

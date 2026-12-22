@@ -1,11 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
-test.skip(
-  process.env.ENABLE_DATE_FIRST_SCHEDULING !== 'true',
-  '日付先行型を有効にした隔離環境で実行する',
-);
-
 test('日付回答から詳細時間・確定・解除・カレンダーまで同じイベントで調整する', async ({ page }) => {
   test.setTimeout(120000);
   const editor = page.locator('[data-testid="date-first-answer"]:visible');

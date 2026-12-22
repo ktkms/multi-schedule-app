@@ -101,6 +101,21 @@ it('本人ID・sourceの自己申告と不正な日跨ぎをDB接続前に拒否
   expect(authPool.connect).not.toHaveBeenCalled();
 });
 
+it('公開設定なしで日付先行型のイベントを作成できる', async () => {
+  const db = client();
+  const event = { id, token: 'public-token-123' };
+  db.query.mockResolvedValue({ rows: [{ value: event }] } as never);
+  jest.mocked(authPool.connect).mockResolvedValue(db as never);
+  expect(
+    await executeDateFirst({
+      operation: 'create',
+      requestId: id,
+      title: '会食',
+      days: ['2027-01-23'],
+    }),
+  ).toEqual({ success: true, value: event });
+});
+
 it('分単位の区間と手動未回答を変換せず、専用保存境界へ渡す', async () => {
   const db = client();
   jest.mocked(authPool.connect).mockResolvedValue(db as never);

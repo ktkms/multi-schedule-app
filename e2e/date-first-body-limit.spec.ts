@@ -1,19 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { Client } from 'pg';
+import { dateFirstTestDatabaseUrl } from './date-first-database';
 import { dateFirstCommandSchema } from '../src/lib/date-first-schema';
-
-test.skip(process.env.ENABLE_DATE_FIRST_SCHEDULING !== 'true', '隔離環境だけで実行する');
 
 test('Server ActionのJSON・multipart本文で767/768/769KiBを検証する', async ({ page }) => {
   test.setTimeout(120000);
-  const url = new URL(process.env.SUPABASE_DB_URL!);
-  if (
-    !['localhost', '127.0.0.1'].includes(url.hostname) ||
-    url.pathname !== '/daysynth_date_first_review'
-  )
-    throw new Error('専用の隔離DBだけで実行してください');
-  const db = new Client({ connectionString: url.href });
+  const connectionString = dateFirstTestDatabaseUrl();
+  if (!connectionString) return test.skip(true, '専用の隔離DBだけで実行する');
+  const db = new Client({ connectionString });
   await db.connect();
   try {
     const event = (

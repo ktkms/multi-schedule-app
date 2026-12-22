@@ -156,7 +156,6 @@ export async function readDateFirstDay(publicToken: string, dayId: string) {
 async function execute(db: PoolClient, input: DateFirstCommand, userId?: string): Promise<unknown> {
   switch (input.operation) {
     case 'create':
-      if (process.env.ENABLE_DATE_FIRST_SCHEDULING !== 'true') throw new Error('invalid_mode');
       return value(db, 'SELECT date_first.create_event($1,$2::jsonb) AS value', [
         input.requestId,
         JSON.stringify({

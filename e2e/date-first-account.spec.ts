@@ -1,21 +1,15 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { Client } from 'pg';
+import { dateFirstTestDatabaseUrl } from './date-first-database';
 
-test.skip(
-  process.env.ENABLE_DATE_FIRST_SCHEDULING !== 'true' || process.env.E2E_REQUIRE_AUTH !== 'true',
-  '日付先行型と開発ログインを有効にした隔離環境で実行する',
-);
+test.skip(process.env.E2E_REQUIRE_AUTH !== 'true', '開発ログインを使う認証テストで実行する');
 
 test('本人リンク・予定反映の削除確認・正式時間回答の予定保存 @auth-required', async ({ page }) => {
   test.setTimeout(120000);
-  const url = new URL(process.env.SUPABASE_DB_URL!);
-  if (
-    !['localhost', '127.0.0.1'].includes(url.hostname) ||
-    url.pathname !== '/daysynth_date_first_review'
-  )
-    throw new Error('専用の隔離DBだけで実行してください');
-  const db = new Client({ connectionString: url.href });
+  const connectionString = dateFirstTestDatabaseUrl();
+  if (!connectionString) return test.skip(true, '専用の隔離DBだけで実行する');
+  const db = new Client({ connectionString });
   await db.connect();
   let eventId: string | undefined;
   const confirmReload = async (name: string) => {
