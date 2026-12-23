@@ -15,9 +15,7 @@ const eslintConfig = defineConfig([
           varsIgnorePattern: '^_',
         },
       ],
-      // Next.js 16.3で追加されたReact Compiler向け規則は既存実装へ段階適用する
-      'react-hooks/error-boundaries': 'off',
-      'react-hooks/preserve-manual-memoization': 'off',
+      // 外部ストア購読・非同期初期化系の残箇所は段階移行後に有効化する
       'react-hooks/set-state-in-effect': 'off',
     },
   },
