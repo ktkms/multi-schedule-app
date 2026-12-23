@@ -12,6 +12,7 @@ function logEvent(event: string, detail?: unknown) {
 export default function ExternalBrowserBanner() {
   const isClient = useIsClient();
   const [copyMsg, setCopyMsg] = useState<string | null>(null);
+  const [dismissed, setDismissed] = useState(false);
   const envInfo = useMemo(() => {
     if (!isClient) {
       return { showBanner: false, browser: '', rawBrowser: '', isAndroid: false };
@@ -38,7 +39,8 @@ export default function ExternalBrowserBanner() {
               : '';
     return { showBanner, browser, rawBrowser: inapp.browser, isAndroid: /Android/i.test(ua) };
   }, [isClient]);
-  const { showBanner, browser, rawBrowser, isAndroid } = envInfo;
+  const { browser, rawBrowser, isAndroid } = envInfo;
+  const showBanner = envInfo.showBanner && !dismissed;
 
   useEffect(() => {
     if (showBanner) {
@@ -159,7 +161,7 @@ export default function ExternalBrowserBanner() {
         {/* 閉じるボタン */}
         <button
           onClick={() => {
-            setShowBanner(false);
+            setDismissed(true);
             logEvent('close', { browser });
           }}
           className="btn btn-ghost btn-sm absolute right-2 top-2"
