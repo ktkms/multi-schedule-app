@@ -54,6 +54,17 @@ export const RECENT_UPDATES_VISIBLE_COUNT = 4;
  */
 export const PRODUCT_UPDATES: readonly UpdateItem[] = [
   {
+    id: '2026-12-recap',
+    navLabel: '今年の振り返り',
+    navDescription: '作成・回答したイベントを動画で振り返れます',
+    date: '2026-12-23',
+    category: 'feature',
+    title: 'イベント履歴から今年の振り返り動画を作れます',
+    summary: '端末上で動画を確認し、イベント名を選んで匿名にしてから保存できます。',
+    audiences: ['主催者', '参加者'],
+    action: { label: '一年を振り返る', href: '/history/recap' },
+  },
+  {
     id: '2026-12-date-first',
     navLabel: '日付先行型・確定',
     navDescription: '候補日から○△×で調整し、確定・解除とカレンダー出力に対応',

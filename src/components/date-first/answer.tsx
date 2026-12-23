@@ -1,4 +1,5 @@
 'use client';
+import { markHistoryAnswered } from '@/lib/utils';
 
 import {
   useEffect,
@@ -457,6 +458,7 @@ export default function DateFirstAnswerEditor({
           return;
         }
         const value = z.object({ id: z.uuid() }).parse(result.value);
+        if (!baseline) markHistoryAnswered(data.event.token);
         saved.current = true;
         router.push(
           `/event/${data.event.token}/input/complete?participant_id=${value.id}&kind=${kind}`,

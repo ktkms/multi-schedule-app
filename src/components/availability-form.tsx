@@ -1,4 +1,5 @@
 'use client';
+import { markHistoryAnswered } from '@/lib/utils';
 
 import SelectedSlots from './common/selected-slots';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
@@ -722,6 +723,7 @@ export default function AvailabilityForm({
         const response = await submitAvailability(formData);
 
         if (response.success) {
+          if (isNewMode) markHistoryAnswered(publicToken);
           submittedRef.current = true;
           try {
             sessionStorage.removeItem(draftKey);

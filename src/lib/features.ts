@@ -137,6 +137,10 @@ export const FEATURE_GROUPS: readonly FeatureGroup[] = [
     title: 'アカウント連携と自分の予定（任意）',
     items: [
       {
+        title: '今年の振り返り動画',
+        description: 'イベント履歴から作成・回答の記録を動画にまとめ、端末に保存できます。',
+      },
+      {
         title: '履歴とお気に入りの同期',
         description: 'Google ログインで閲覧履歴・お気に入りを端末間で引き継げます。',
       },

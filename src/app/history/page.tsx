@@ -104,6 +104,9 @@ export default function HistoryPage() {
           <p className="page-description">
             最近開いたイベントやお気に入りへ、ここからすぐに戻れます。
           </p>
+          <Link href="/history/recap" className="btn btn-primary mt-3" data-testid="recap-open">
+            一年を動画で振り返る
+          </Link>
         </header>
         {status !== 'authenticated' && (
           <div className="alert border-info/25 bg-info/8 text-base-content mb-8 flex-col items-start gap-3 sm:flex-row sm:items-center">
