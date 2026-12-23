@@ -343,11 +343,11 @@ function Preview({
 }
 
 export default function Player({ year, entries }: { year: number; entries: Entry[] }) {
-  const [masked, setMasked] = useState(new Set<string>());
+  const [excluded, setExcluded] = useState(new Set<string>());
   const [editing, setEditing] = useState(false);
   const [search, setSearch] = useState('');
   const [selectedOnly, setSelectedOnly] = useState(false);
-  const movie = useMemo(() => plan(entries, year, masked), [entries, year, masked]);
+  const movie = useMemo(() => plan(entries, year, excluded), [entries, year, excluded]);
   const [logo, setLogo] = useState<ImageBitmap | null>(null);
   const samples = useMemo(() => music(movie.duration), [movie.duration]);
   const context = useRef<AudioContext | null>(null);
@@ -378,35 +378,36 @@ export default function Player({ year, entries }: { year: number; entries: Entry
     };
   }, []);
   const filter = search.trim().normalize('NFKC').toLowerCase();
-  const visible = entries
-    .map((e, i) => ({ e, i }))
-    .filter(
-      ({ e }) =>
-        (!selectedOnly || masked.has(e.id)) &&
-        (e.title + ' ' + e.date.slice(5).replace('-', '/'))
-          .normalize('NFKC')
-          .toLowerCase()
-          .includes(filter),
-    );
-  const all = visible.every(({ e }) => masked.has(e.id));
+  const visible = entries.filter(
+    (e) =>
+      (!selectedOnly || excluded.has(e.id)) &&
+      (e.title + ' ' + e.date.slice(5).replace('-', '/'))
+        .normalize('NFKC')
+        .toLowerCase()
+        .includes(filter),
+  );
+  const all = visible.every((e) => excluded.has(e.id));
   function toggle(ids: string[], remove: boolean) {
-    const next = new Set(masked);
+    const next = new Set(excluded);
     for (const id of ids) {
       if (remove) next.delete(id);
       else next.add(id);
     }
-    setMasked(next);
+    setExcluded(next);
   }
-  const preview = (
+  const empty = movie.events.length === 0;
+  const preview = empty ? (
+    <div className="grid min-h-48 place-items-center">動画に含めるイベントがありません</div>
+  ) : (
     <Preview
-      key={JSON.stringify([...masked])}
+      key={JSON.stringify([...excluded])}
       movie={movie}
       logo={logo}
       samples={samples}
       audio={audio}
       edit={() => setEditing(!editing)}
       label={
-        editing ? '動画に戻る' : masked.size ? '匿名化 ' + masked.size + '件' : 'イベント名を伏せる'
+        editing ? '動画に戻る' : excluded.size ? '除外中 ' + excluded.size + '件' : '動画から除外'
       }
     />
   );
@@ -422,10 +423,11 @@ export default function Player({ year, entries }: { year: number; entries: Entry
             }
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold">イベント名を伏せる</h2>
+              <h2 className="text-lg font-bold">動画から除外</h2>
               <button
                 className="btn btn-primary btn-sm"
                 data-testid="recap-done"
+                disabled={empty}
                 onClick={() => {
                   setEditing(false);
                   setSearch('');
@@ -436,6 +438,11 @@ export default function Player({ year, entries }: { year: number; entries: Entry
                 完了
               </button>
             </div>
+            <p role="status" className="text-sm">
+              {empty
+                ? '1件以上戻すと動画を作成できます。'
+                : '動画に含めるイベント：' + movie.events.length + '件'}
+            </p>
             {entries.length > 6 && (
               <input
                 type="search"
@@ -452,25 +459,25 @@ export default function Player({ year, entries }: { year: number; entries: Entry
                 aria-pressed={selectedOnly}
                 onClick={() => setSelectedOnly(!selectedOnly)}
               >
-                {selectedOnly ? '全件を表示' : '選択中のみ表示（' + masked.size + '件）'}
+                {selectedOnly ? '全件を表示' : '除外中のみ表示（' + excluded.size + '件）'}
               </button>
               <button
                 disabled={!visible.length}
                 className="btn btn-ghost btn-sm"
                 onClick={() =>
                   toggle(
-                    visible.map(({ e }) => e.id),
+                    visible.map((e) => e.id),
                     all,
                   )
                 }
               >
                 {filter
                   ? all && visible.length
-                    ? '検索結果の匿名化を解除'
-                    : '検索結果を匿名に'
+                    ? '検索結果を戻す'
+                    : '検索結果を除外'
                   : all && visible.length
                     ? 'すべて戻す'
-                    : 'すべて匿名に'}
+                    : 'すべて除外'}
               </button>
             </div>
             <div
@@ -480,13 +487,13 @@ export default function Player({ year, entries }: { year: number; entries: Entry
               {!visible.length && (
                 <p className="py-6 text-center text-sm">該当するイベントはありません</p>
               )}
-              {visible.map(({ e, i }) => (
+              {visible.map((e) => (
                 <label key={e.id} className="flex cursor-pointer items-center gap-3 py-3">
                   <input
                     type="checkbox"
                     className="checkbox checkbox-primary shrink-0"
-                    checked={masked.has(e.id)}
-                    onChange={() => toggle([e.id], masked.has(e.id))}
+                    checked={excluded.has(e.id)}
+                    onChange={() => toggle([e.id], excluded.has(e.id))}
                   />
                   <span className="min-w-0 break-all">
                     <span className="block text-xs opacity-75">
@@ -494,8 +501,8 @@ export default function Player({ year, entries }: { year: number; entries: Entry
                       {e.made && e.answered ? '作成・回答' : e.made ? '作成' : '回答'}
                     </span>
                     {e.title}
-                    {masked.has(e.id) && (
-                      <span className="text-primary block text-sm">→ {movie.events[i].title}</span>
+                    {excluded.has(e.id) && (
+                      <span className="text-primary block text-sm">動画から除外中</span>
                     )}
                   </span>
                 </label>

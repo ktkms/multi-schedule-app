@@ -66,12 +66,9 @@ export function combine(entries: Entry[], year: number) {
   return [...map.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/** 書き出し側には識別子と匿名化前のタイトルを渡さない。 */
-export function plan(entries: Entry[], year: number, masked: ReadonlySet<string>): Movie {
-  const events = entries.map(({ id, title, ...entry }, i) => ({
-    ...entry,
-    title: masked.has(id) ? 'イベント ' + String(i + 1).padStart(2, '0') : title,
-  }));
+/** 除外したイベントと識別子は集計・描画・書き出しに渡さない。 */
+export function plan(entries: Entry[], year: number, excluded: ReadonlySet<string>): Movie {
+  const events = entries.flatMap(({ id, ...event }) => (excluded.has(id) ? [] : [event]));
   const n = events.length,
     made = events.filter((e) => e.made).length,
     answered = events.filter((e) => e.answered).length;
