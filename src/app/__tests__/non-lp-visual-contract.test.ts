@@ -23,6 +23,8 @@ describe('非LP画面の視覚契約', () => {
     );
 
     expect(readSource('src/components/event-header.tsx')).not.toContain('page-eyebrow');
+    expect(readSource('src/app/features/page.tsx')).not.toContain('page-eyebrow');
+    expect(readSource('src/app/updates/page.tsx')).not.toContain('page-eyebrow');
   });
 
   test('確定画面で角丸カードと装飾グラデーションを反復しない', () => {

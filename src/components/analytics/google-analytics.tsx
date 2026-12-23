@@ -12,11 +12,7 @@ export type AnalyticsBoolean = 'yes' | 'no';
 export type ShareMethod = 'web_share' | 'clipboard' | 'fallback';
 export type ShareContentType = 'event' | 'finalized' | 'available_dates';
 export type CreateStep =
-  | 'event_info'
-  | 'input_mode'
-  | 'candidate_settings'
-  | 'manual_calendar'
-  | 'confirmation';
+  'event_info' | 'input_mode' | 'candidate_settings' | 'manual_calendar' | 'confirmation';
 export type AnswerStep = 'name' | 'weekly' | 'availability';
 
 /**
@@ -173,6 +169,8 @@ export const sanitizePagePath = (value: string): string => {
     '/',
     '/create',
     '/history',
+    '/features',
+    '/updates',
     '/account',
     '/auth/signin',
     '/auth/error',
@@ -189,6 +187,8 @@ const getPageTitle = (path: string): string => {
   if (path === '/') return 'DaySynth';
   if (path === '/create') return 'イベント作成 | DaySynth';
   if (path === '/history') return '履歴 | DaySynth';
+  if (path === '/features') return '機能一覧 | DaySynth';
+  if (path === '/updates') return '更新履歴 | DaySynth';
   if (path === '/account') return 'アカウント | DaySynth';
   if (path === '/auth/signin') return 'ログイン | DaySynth';
   if (path === '/auth/error') return '認証エラー | DaySynth';
@@ -398,7 +398,7 @@ export default function GoogleAnalytics() {
       var eventMatch = rawPath.match(/^\\/event\\/[^/]+(\\/.*)?$/);
       var eventSuffix = eventMatch && eventMatch[1] ? eventMatch[1] : '';
       var eventSuffixes = ['', '/finalize', '/input', '/input/complete', '/input/sync-review'];
-      var staticPaths = ['/', '/create', '/history', '/account', '/auth/signin', '/auth/error', '/terms', '/privacy', '/404', '/500', '/unauthorized'];
+      var staticPaths = ['/', '/create', '/history', '/features', '/updates', '/account', '/auth/signin', '/auth/error', '/terms', '/privacy', '/404', '/500', '/unauthorized'];
       var normalizedPath = rawPath.replace(/\\/$/, '') || '/';
       var safePath = '/unknown';
       if (eventMatch && eventSuffixes.indexOf(eventSuffix) !== -1) {
