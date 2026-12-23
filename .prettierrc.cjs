@@ -10,5 +10,4 @@ module.exports = {
   endOfLine: 'lf',
   proseWrap: 'preserve',
   plugins: ['prettier-plugin-tailwindcss'],
-  tailwindConfig: './tailwind.config.js',
 };

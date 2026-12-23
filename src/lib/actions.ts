@@ -3,7 +3,7 @@ import { createSupabaseAdmin, createSupabaseClient } from './supabase';
 import { EventFetchError, EventNotFoundError } from './errors';
 import { fetchAllPaginatedWithOrder, SupabaseQueryInterface } from './utils';
 import type { Database } from './database.types';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 import { generatePublicToken } from './token';
 import { revalidatePath } from 'next/cache';
 import { getAuthSession } from '@/lib/auth';
@@ -205,7 +205,7 @@ export async function createEvent(formData: FormData): Promise<CreateEventAction
 
     // トークン生成
     const publicToken = generatePublicToken();
-    const adminToken = uuidv4();
+    const adminToken = randomUUID();
 
     // RPC に渡す日程データ配列
     const timeslots = [] as Array<{ start_time: string; end_time: string }>;
@@ -1121,7 +1121,7 @@ export async function copyAvailabilityBetweenEvents(
 
       await supabase.from('availabilities').delete().eq('participant_id', targetParticipantId);
     } else {
-      const responseToken = uuidv4();
+      const responseToken = randomUUID();
       const { data: newParticipant, error: newPartError } = await supabase
         .from('participants')
         .insert({
