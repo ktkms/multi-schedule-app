@@ -15,6 +15,10 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: '/api/calendar/:path*',
+        headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
+      },
+      {
         source: '/oauth/authorize',
         headers: [
           { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
