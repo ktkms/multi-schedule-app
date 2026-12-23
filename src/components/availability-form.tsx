@@ -14,45 +14,15 @@ import { useRouter } from 'next/navigation';
 import ConfirmationModal from './common/confirmation-modal';
 import { toAnalyticsBoolean, trackEvent } from '@/components/analytics/google-analytics';
 
-interface AvailabilityFormProps {
-  eventId: string;
-  publicToken: string;
-  eventDates: {
-    id: string;
-    start_time: string;
-    end_time: string;
-    label?: string;
-  }[];
-  // 既存の回答データがある場合はそれを受け取る
-  initialParticipant?: {
-    id: string;
-    name: string;
-    comment?: string | null;
-  } | null;
-  initialAvailabilities?: Record<string, boolean>;
-  mode?: 'new' | 'edit';
-  isAuthenticated?: boolean;
-  userId?: string | null;
-  hasSyncTargetEvents?: boolean;
-  lockedDateIds?: string[];
-  autoFillAvailabilities?: Record<string, boolean>;
-  dailyAutoFillDateIds?: string[];
-  overrideDateIds?: string[];
-  coveredDateIds?: string[];
-  uncoveredDateKeys?: string[];
-  uncoveredDayCount?: number;
-  requireWeeklyStep?: boolean;
-  hasAccountSeedData?: boolean;
-}
-
-type WeekDay = '月' | '火' | '水' | '木' | '金' | '土' | '日';
-type WeekDaySchedule = {
-  selected: boolean;
-  timeSlots: Record<string, boolean>;
-};
-type CellStatus = 'available' | 'unavailable' | 'empty';
-type WizardStep = 1 | 2 | 3 | 4;
-const DRAFT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+import {
+  buildAvailabilityDraftKey,
+  DRAFT_MAX_AGE_MS,
+  type AvailabilityFormProps,
+  type CellStatus,
+  type WeekDay,
+  type WeekDaySchedule,
+  type WizardStep,
+} from './availability-form-helpers';
 
 export default function AvailabilityForm({
   eventId,
@@ -122,7 +92,12 @@ export default function AvailabilityForm({
   const completedAnswerStepsRef = useRef(new Set<string>());
   const weeklyUsedRef = useRef(false);
   const answerSuccessTrackedRef = useRef(false);
-  const draftKey = `availability-draft:${eventId}:${isAuthenticated ? `account:${userId ?? 'unknown'}` : 'guest'}:${initialParticipant?.id ?? 'new'}`;
+  const draftKey = buildAvailabilityDraftKey({
+    eventId,
+    isAuthenticated,
+    userId,
+    participantId: initialParticipant?.id,
+  });
   // 元データが変わった下書きは復元せず、最新の候補・回答・アカウント予定を優先する。
   const draftSource = JSON.stringify({
     eventDates: eventDates.map(({ id, start_time, end_time }) => ({ id, start_time, end_time })),
