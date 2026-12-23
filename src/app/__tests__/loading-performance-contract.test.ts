@@ -7,7 +7,7 @@ const readSource = (relativePath: string) =>
 describe('ローディングと鮮度の契約', () => {
   test('イベント表示はアクセス時刻更新を待たず、最新データ取得を永続キャッシュしない', () => {
     const pageSource = readSource('src/app/event/[public_id]/page.tsx');
-    const actionSource = readSource('src/lib/actions.ts');
+    const actionSource = readSource('src/lib/actions/event-read.ts');
 
     expect(pageSource).toContain('deferEventLastAccessedTouch(public_id);');
     expect(pageSource).not.toContain('await touchEventLastAccessedIfStale(public_id);\n  } catch');

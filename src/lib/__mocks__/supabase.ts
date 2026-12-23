@@ -11,5 +11,4 @@ export const supabase = {
   }),
 };
 
-export const createSupabaseAdmin = () => supabase;
-export const createSupabaseClient = jest.fn(() => supabase);
+export const createSupabaseAdmin = jest.fn(() => supabase);

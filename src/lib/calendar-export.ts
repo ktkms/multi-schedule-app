@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createSupabaseClient } from '@/lib/supabase';
+import { createSupabaseAdmin } from '@/lib/supabase';
 import { dateFirstCalendarResponse } from '@/lib/date-first-calendar-response';
 
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
@@ -109,7 +109,7 @@ export async function handleCalendarExportRequest(
       options.allowGoogleRedirect && url.searchParams.get('googleCalendar') === 'true';
     const requestedDateId = url.searchParams.get('dateId');
 
-    const supabase = createSupabaseClient();
+    const supabase = createSupabaseAdmin();
 
     const { data: event, error: eventError } = await supabase
       .from('events')
