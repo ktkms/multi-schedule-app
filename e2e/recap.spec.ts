@@ -65,3 +65,15 @@ test('録画中に画面を離れた場合は不完全な動画を保存させ�
   await expect(page.getByTestId('recap-share')).toHaveCount(0);
   await expect(button).toBeEnabled();
 });
+
+test('全件除外時は書き出しを止め、戻すと元のイベントで再生できる', async ({ page }) => {
+  await page.goto('/history/recap');
+  await page.getByTestId('recap-edit').click();
+  await page.getByRole('checkbox', { name: /テストイベント/ }).check();
+  await expect(page.getByTestId('recap-done')).toBeDisabled();
+  await expect(page.getByTestId('recap-encode')).toHaveCount(0);
+  await page.getByRole('button', { name: 'すべて戻す' }).click();
+  await page.getByTestId('recap-done').click();
+  await expect(page.getByTestId('recap-play')).toBeVisible();
+  await expect(page.getByTestId('recap-encode')).toBeEnabled();
+});
