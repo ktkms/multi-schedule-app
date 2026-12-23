@@ -1,0 +1,203 @@
+.stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  align-items: center;
+  min-height: calc(100svh - 4rem);
+  margin-top: -1rem;
+  padding: 1rem 0.75rem 1.5rem;
+  background: #4932bd;
+  color: white;
+}
+.art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+.feature {
+  width: 100%;
+  margin: auto;
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.title {
+  font-size: 1.125rem;
+  line-height: 1.15;
+  font-weight: 900;
+  text-align: center;
+}
+.title em {
+  color: #dcff72;
+  font-style: normal;
+}
+.stage .preview {
+  width: 100%;
+  max-width: min(100%, max(16rem, calc(56.25dvh - 8.5rem)));
+  margin-inline: auto;
+}
+.preview canvas {
+  background: #191536;
+}
+.preview > div:first-child > button {
+  outline: 1px solid #ffffff45;
+}
+.preview input {
+  accent-color: #dcff72;
+}
+.preview :global(.btn-primary),
+.stage .action {
+  background: #dcff72;
+  color: #191536;
+  border-color: transparent;
+  text-shadow: none;
+}
+.preview :global(.btn-outline) {
+  color: white;
+  background: #32228b;
+  border-color: #ffffff60;
+}
+.preview :global(.btn-ghost) {
+  color: white;
+  background: transparent;
+}
+.preview :global(.btn-primary):disabled {
+  background: #d6cffb;
+  color: #211654;
+}
+.preview :global(.btn):hover,
+.stage .action:hover {
+  color: #191536;
+  background: white;
+}
+.record {
+  width: min(100%, 22rem);
+  margin: 1rem auto 0;
+  background: #3a259c;
+  padding: 1.25rem;
+  border-radius: 1rem;
+}
+.record strong {
+  font-size: clamp(3.5rem, 6vw, 6rem);
+  line-height: 1.15;
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  color: #dcff72;
+}
+.chart {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+  text-align: center;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  margin-top: 1.5rem;
+}
+.chart li {
+  height: 6rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  gap: 0.25rem;
+}
+.chart span {
+  border-radius: 4px 4px 1px 1px;
+}
+.editor {
+  background: var(--color-base-100);
+  color: var(--color-base-content);
+  border-radius: 1rem;
+  padding: 1rem;
+}
+.empty {
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 1.5rem;
+  margin: auto;
+}
+.empty strong {
+  font-weight: 900;
+  color: #dcff72;
+  letter-spacing: -0.06em;
+  font-size: clamp(5rem, 15vw, 11rem);
+  line-height: 1;
+}
+@media (min-width: 640px) {
+  .stage {
+    margin-top: -2rem;
+  }
+}
+@media (min-width: 960px) {
+  .stage {
+    padding: 1.5rem 4vw;
+  }
+  .feature {
+    max-width: 90rem;
+    grid-template-columns: minmax(0, 1fr) min(42vw, max(17rem, calc(56.25dvh - 7.5rem))) minmax(
+        0,
+        1fr
+      );
+    gap: 4vw;
+  }
+  .stage .preview {
+    max-width: min(100%, max(17rem, calc(56.25dvh - 7.5rem)));
+  }
+  .title {
+    font-size: clamp(3rem, 5.1vw, 5.5rem);
+    text-align: left;
+    letter-spacing: -0.055em;
+    line-height: 1.2;
+  }
+  .title em {
+    display: block;
+    font-size: 1.22em;
+  }
+  .record {
+    background: transparent;
+    padding: 0;
+    margin: 0 auto;
+    max-width: 18rem;
+  }
+}
+.stage:has(.fallback) {
+  isolation: auto;
+  overflow: visible;
+}
+.stage:has(.fallback) .art {
+  display: none;
+}
+.fallback,
+.screen:fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #100e23;
+  color: white;
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-top: env(safe-area-inset-top);
+}
+.fallback > button,
+.screen:fullscreen > button {
+  width: min(
+    100%,
+    calc((100dvh - 2.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 9 / 16)
+  );
+  border-radius: 0;
+  outline: none;
+}
+.fallback > div,
+.screen:fullscreen > div {
+  width: min(100%, 42rem);
+  padding-inline: 0.5rem;
+}

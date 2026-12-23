@@ -275,12 +275,18 @@ export function addEventToHistory(
 
   try {
     let history = getEventHistory();
+    const previous = history.find((item) => item.id === event.id);
 
     // 同じIDのイベントが既に存在する場合は削除（後で先頭に追加するため）
     history = history.filter((item) => item.id !== event.id);
 
     // 新しいイベントを先頭に追加
-    history.unshift(event);
+    // 再訪時の閲覧履歴で、この端末の作成・回答記録を消さない。
+    history.unshift({
+      ...event,
+      isCreatedByMe: event.isCreatedByMe || !!previous?.isCreatedByMe,
+      answeredByMe: event.answeredByMe ?? previous?.answeredByMe,
+    });
 
     // 最大数を超えた場合、古いものから削除
     if (history.length > maxItems) {
@@ -306,6 +312,15 @@ export function setEventHistory(history: EventHistoryItem[]): void {
   } catch (error) {
     console.error('イベント履歴の上書きに失敗しました:', error);
   }
+}
+
+/** 新規回答の成功時だけ、端末の既存履歴に記録する。 */
+export function markHistoryAnswered(id: string) {
+  const history = getEventHistory();
+  const item = history.find((entry) => entry.id === id);
+  if (!item || item.answeredByMe) return;
+  item.answeredByMe = true;
+  setEventHistory(history);
 }
 
 /**

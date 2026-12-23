@@ -1,4 +1,6 @@
-import { CircleUser } from 'lucide-react';
+import Link from 'next/link';
+import { recapPeriod } from '@/app/history/recap/model';
+import { CirclePlay, ChevronRight, CircleUser } from 'lucide-react';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import AccountActions from '@/components/auth/account-actions';
@@ -14,6 +16,7 @@ export const metadata: Metadata = {
 
 export default async function AccountPage() {
   const session = await getAuthSession();
+  const { year, featured } = recapPeriod(new Date());
   const user = session?.user;
   const displayName = user?.name ?? '未設定';
   const email = user?.email ?? '未設定';
@@ -30,6 +33,19 @@ export default async function AccountPage() {
         </div>
         <AccountPageTour initialIsAuthenticated={isAuthenticated} />
       </div>
+
+      {featured && (
+        <Link
+          href="/history/recap"
+          prefetch={false}
+          data-testid="account-recap"
+          className="flex items-center gap-3 rounded-xl bg-[#4932bd] px-4 py-4 font-bold text-white hover:bg-[#3a259c]"
+        >
+          <CirclePlay aria-hidden="true" className="shrink-0 text-[#dcff72]" />
+          {year}年を動画で振り返る
+          <ChevronRight aria-hidden="true" className="ml-auto shrink-0" />
+        </Link>
+      )}
 
       <div className="surface" data-tour-id="account-profile-card">
         <div className="space-y-5 p-5 sm:p-6">

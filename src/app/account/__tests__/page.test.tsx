@@ -74,3 +74,26 @@ describe('AccountPage', () => {
     expect(screen.getByRole('button', { name: 'ログアウト' })).toBeInTheDocument();
   });
 });
+
+describe('年末年始の振り返り', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+  it.each([
+    ['2026-11-30T14:59:59Z', false],
+    ['2026-11-30T15:00:00Z', true],
+    ['2026-12-31T15:00:00Z', true],
+    ['2027-01-31T14:59:59Z', true],
+    ['2027-01-31T15:00:00Z', false],
+  ] as const)('%s で日本時間の表示期間と対象年を判定する', async (iso, show) => {
+    jest.useFakeTimers().setSystemTime(new Date(iso));
+    mockGetAuthSession.mockResolvedValue(null);
+    render(await AccountPage());
+    if (show)
+      expect(screen.getByRole('link', { name: '2026年を動画で振り返る' })).toHaveAttribute(
+        'href',
+        '/history/recap',
+      );
+    else expect(screen.queryByTestId('account-recap')).not.toBeInTheDocument();
+  });
+});
