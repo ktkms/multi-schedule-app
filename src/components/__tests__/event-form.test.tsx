@@ -188,7 +188,7 @@ describe('EventFormClient', () => {
     });
   });
 
-  it.skip('サーバーエラー時はエラーメッセージを表示する', async () => {
+  it('サーバーエラー時はエラーメッセージを表示する', async () => {
     (createEvent as jest.Mock).mockResolvedValue({
       success: false,
       message: 'サーバーエラー',
