@@ -68,13 +68,13 @@ export default function DateRangePicker({
     { value: '360', label: '6h' },
   ];
   const quickIntervals = ['30', '60', '120', '180'];
-  const [showCustomSelect, setShowCustomSelect] = useState(false);
   const shouldAddForcedIntervalOption =
     isIntervalLocked && !intervalOptions.some((option) => option.value === forcedIntervalUnit);
   const selectableIntervalOptions = shouldAddForcedIntervalOption
     ? [...intervalOptions, { value: forcedIntervalUnit, label: `${forcedIntervalUnit}分` }]
     : intervalOptions;
   const isQuickInterval = quickIntervals.includes(intervalUnit);
+  const [showCustomSelect, setShowCustomSelect] = useState(isIntervalLocked || !isQuickInterval);
 
   // 候補枠生成の基準となる開始・終了時刻の初期値を 8:00 〜 18:00 に設定
   const [defaultStartTime, setDefaultStartTime] = useState<string>(initialDefaultStartTime);
