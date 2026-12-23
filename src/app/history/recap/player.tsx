@@ -13,7 +13,7 @@ import {
 import { plan, type Entry, type Movie } from './model';
 import { draw } from './draw';
 import { rate, music } from './music';
-import { encode } from './save';
+import { encode, RecordingInterrupted } from './save';
 import { Feature } from './special';
 import styles from './special.module.css';
 import { stageClass } from './stage';
@@ -119,7 +119,13 @@ function Preview({
     image.current = logo;
     if (!playing && ref.current) {
       const t = position === 0 ? 1.25 : position >= movie.duration ? movie.duration - 1 : position;
-      draw(ref.current.getContext('2d')!, movie, t, logo);
+      draw(
+        ref.current.getContext('2d')!,
+        movie,
+        t,
+        logo,
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      );
     }
   }, [logo, movie, playing, position]);
   async function play() {
@@ -143,6 +149,7 @@ function Preview({
       const start = context.currentTime;
       node.start(start, from);
       setPlaying(true);
+      const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
       let previous = -1;
       function tick() {
         const t = context.currentTime - start + from;
@@ -154,7 +161,7 @@ function Preview({
         }
         const index = Math.floor(t * 30);
         if (index !== previous) {
-          draw(c, movie, t, image.current);
+          draw(c, movie, t, image.current, motion.matches);
           previous = index;
           if (index % 3 === 0) setPosition(t);
         }
@@ -182,9 +189,13 @@ function Preview({
       const file = new File([blob], 'DaySynth-' + movie.year + '.' + ext, { type: 'video/' + ext });
       link.current = URL.createObjectURL(file);
       setResult({ url: link.current, file, share: supportsShare(file) });
-    } catch {
+    } catch (error) {
       if (!controller.signal.aborted)
-        setError('動画を書き出せませんでした。別のブラウザでお試しください。');
+        setError(
+          error instanceof RecordingInterrupted
+            ? '書き出しを中断しました。この画面を開いたまま再度お試しください。'
+            : '動画を書き出せませんでした。別のブラウザでお試しください。',
+        );
     } finally {
       if (!controller.signal.aborted) setProgress(null);
     }

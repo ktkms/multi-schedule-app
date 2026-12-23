@@ -11,12 +11,19 @@ function pop(x: number) {
   const z = clamp(x) - 1;
   return 1 + 2.45 * z ** 3 + 1.45 * z ** 2;
 }
-export function draw(c: Context, m: Movie, t: number, logo: ImageBitmap | null) {
+export function draw(
+  c: Context,
+  m: Movie,
+  t: number,
+  logo: ImageBitmap | null,
+  reducedMotion = false,
+) {
   const { events, year, months, answered, made, total, size } = m,
     n = events.length;
   const scene = m.scenes.find((s) => t < s.start + s.length) ?? m.scenes[m.scenes.length - 1];
-  const { kind, offset, start } = scene,
-    u = t - start;
+  const { kind, offset, start } = scene;
+  // 動きを減らす場合は、各シーンの情報がすべて出揃った位置で固定する。
+  const u = reducedMotion ? Math.min(scene.length - 0.05, 1.5) : t - start;
   const ending = kind === 'end',
     list = kind === 'list',
     bright = list || kind === 'responses';
@@ -255,5 +262,5 @@ export function draw(c: Context, m: Movie, t: number, logo: ImageBitmap | null) 
       555,
     );
   }
-  box(0, 1269, (720 * t) / m.duration, 11, 0, fg);
+  box(0, 1269, (720 * (reducedMotion ? start : t)) / m.duration, 11, 0, fg);
 }

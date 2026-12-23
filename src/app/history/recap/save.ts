@@ -2,6 +2,8 @@ import { draw } from './draw';
 import type { Movie } from './model';
 import { rate } from './music';
 
+export class RecordingInterrupted extends Error {}
+
 /** WebCodecs 非対応の環境だけ、実時間の録画に切り替える。 */
 function record(
   movie: Movie,
@@ -11,6 +13,7 @@ function record(
   signal: AbortSignal,
   progress: (p: number) => void,
 ) {
+  if (document.hidden) throw new RecordingInterrupted();
   const canvas = document.createElement('canvas');
   canvas.width = 720;
   canvas.height = 1280;
@@ -27,7 +30,19 @@ function record(
   return new Promise<Blob>((resolve, reject) => {
     let frame = 0;
     const chunks: Blob[] = [];
+    let recorder: MediaRecorder;
+    const interrupt = () => {
+      reject(new RecordingInterrupted());
+      cleanup();
+      if (recorder.state !== 'inactive') recorder.stop();
+    };
+    const visibility = () => {
+      if (document.hidden) interrupt();
+    };
     const cleanup = () => {
+      document.removeEventListener('visibilitychange', visibility);
+      window.removeEventListener('pagehide', interrupt);
+      signal.removeEventListener('abort', interrupt);
       cancelAnimationFrame(frame);
       stream.getTracks().forEach((track) => track.stop());
       source.disconnect();
@@ -36,7 +51,7 @@ function record(
       const mimeType = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4', 'video/webm'].find(
         (type) => MediaRecorder.isTypeSupported(type),
       );
-      const recorder = new MediaRecorder(stream, { mimeType });
+      recorder = new MediaRecorder(stream, { mimeType });
       recorder.ondataavailable = (e) => chunks.push(e.data);
       recorder.onstop = () => {
         cleanup();
@@ -46,18 +61,17 @@ function record(
         cleanup();
         reject(Error());
       };
-      signal.addEventListener(
-        'abort',
-        () => {
-          cleanup();
-          if (recorder.state !== 'inactive') recorder.stop();
-        },
-        { once: true },
-      );
+      signal.addEventListener('abort', interrupt, { once: true });
+      document.addEventListener('visibilitychange', visibility);
+      window.addEventListener('pagehide', interrupt);
       recorder.start();
       source.start();
       const start = performance.now();
       function tick() {
+        if (document.hidden) {
+          interrupt();
+          return;
+        }
         const t = (performance.now() - start) / 1000;
         if (t >= movie.duration) {
           recorder.stop();
