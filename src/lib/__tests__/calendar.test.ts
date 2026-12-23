@@ -249,3 +249,132 @@ describe('/api/calendar/[event_id]/route.ts', () => {
     expect(url.searchParams.get('text')).toBe('複数テスト (2/2)');
   });
 });
+
+describe('calendar-export / /api/calendar/ics/[eventId]/route.ts', () => {
+  const createRequest = (url: string) => ({ url }) as NextRequest;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('formatJstCompactDateTimeは実行環境のタイムゾーンに依存せずJSTで出力する', async () => {
+    const { formatJstCompactDateTime } = await import('@/lib/calendar-export');
+    expect(formatJstCompactDateTime(new Date('2025-05-10T10:00:00Z'))).toBe('20250510T190000');
+    expect(formatJstCompactDateTime(new Date('2025-05-10T15:30:00Z'))).toBe('20250511T003000');
+  });
+
+  it('generateIcsContentはDaySynthのPRODID・UID・JST時刻・VTIMEZONEを含める', async () => {
+    const { generateIcsContent } = await import('@/lib/calendar-export');
+    const ics = generateIcsContent(
+      [
+        {
+          eventId: 'evt-1-date-1',
+          title: '定例ミーティング',
+          description: '議題, 確認; 改行\nテスト',
+          startDate: new Date('2025-05-10T10:00:00Z'),
+          endDate: new Date('2025-05-10T11:30:00Z'),
+        },
+      ],
+      new Date('2025-05-01T00:00:00Z'),
+    );
+
+    expect(ics).toContain('PRODID:-//DaySynth//JP\r\n');
+    expect(ics).toContain('UID:evt-1-date-1@daysynth.k-tkms.com\r\n');
+    expect(ics).toContain('DTSTAMP:20250501T000000Z\r\n');
+    expect(ics).toContain('DTSTART;TZID=Asia/Tokyo:20250510T190000\r\n');
+    expect(ics).toContain('DTEND;TZID=Asia/Tokyo:20250510T203000\r\n');
+    expect(ics).toContain('BEGIN:VTIMEZONE\r\n');
+    expect(ics).toContain('SUMMARY:定例ミーティング\r\n');
+    expect(ics).toContain('DESCRIPTION:議題\\, 確認\\; 改行\\nテスト\r\n');
+    expect(ics.endsWith('\r\n')).toBe(true);
+  });
+
+  it('generateIcsContentは長い行を75オクテット以内で折返す', async () => {
+    const { generateIcsContent } = await import('@/lib/calendar-export');
+    const ics = generateIcsContent(
+      [
+        {
+          eventId: 'evt-fold',
+          title: 'あ'.repeat(40),
+          description: '',
+          startDate: new Date('2025-05-10T10:00:00Z'),
+          endDate: new Date('2025-05-10T11:00:00Z'),
+        },
+      ],
+      new Date('2025-05-01T00:00:00Z'),
+    );
+
+    const lines = ics.split('\r\n').filter(Boolean);
+    const encoder = new TextEncoder();
+    for (const line of lines) {
+      expect(encoder.encode(line).length).toBeLessThanOrEqual(75);
+    }
+  });
+
+  it('icsルートはgoogleCalendar=trueでもリダイレクトせずICSを返す', async () => {
+    const fromMock = jest
+      .fn()
+      .mockReturnValueOnce({
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockReturnThis(),
+        single: jest.fn().mockResolvedValue({
+          data: {
+            id: 'eid',
+            title: 'ICS確認',
+            description: 'desc',
+            is_finalized: true,
+            public_token: 'token',
+          },
+          error: null,
+        }),
+      })
+      .mockReturnValueOnce({
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn(() =>
+          Promise.resolve({
+            data: [],
+            error: null,
+          }),
+        ),
+      })
+      .mockReturnValueOnce({
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockReturnThis(),
+        single: jest.fn().mockResolvedValue({
+          data: { final_date_id: 'd1' },
+          error: null,
+        }),
+      })
+      .mockReturnValueOnce({
+        select: jest.fn().mockReturnThis(),
+        in: jest.fn(() =>
+          Promise.resolve({
+            data: [
+              {
+                id: 'd1',
+                start_time: '2025-05-10T10:00:00Z',
+                end_time: '2025-05-10T11:00:00Z',
+                label: '',
+              },
+            ],
+            error: null,
+          }),
+        ),
+      });
+    mockedCreateSupabaseClient.mockReturnValue({ from: fromMock });
+
+    const { GET: icsGET } = await import('@/app/api/calendar/ics/[eventId]/route');
+    const res = await icsGET(
+      createRequest('http://localhost/api/calendar/ics/eid?googleCalendar=true'),
+      { params: Promise.resolve({ eventId: 'eid' }) },
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/calendar');
+    expect(res.headers.get('referrer-policy')).toBe('no-referrer');
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+    const text = await res.text();
+    expect(text).toContain('DTSTART;TZID=Asia/Tokyo:20250510T190000\r\n');
+    expect(text).toContain('SUMMARY:ICS確認\r\n');
+  });
+});
