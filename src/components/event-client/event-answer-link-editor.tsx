@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import {
   linkMyParticipantAnswerById,
@@ -38,12 +38,15 @@ export default function EventAnswerLinkEditor({
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState('');
-  const [selectedParticipantId, setSelectedParticipantId] = useState('');
+  const defaultSelectedId = linkedParticipantId ?? participants[0]?.id ?? '';
+  const [selectedParticipantId, setSelectedParticipantId] = useState(defaultSelectedId);
+  const [prevDefaultSelectedId, setPrevDefaultSelectedId] = useState(defaultSelectedId);
   const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
 
-  useEffect(() => {
-    setSelectedParticipantId(linkedParticipantId ?? participants[0]?.id ?? '');
-  }, [linkedParticipantId, participants]);
+  if (prevDefaultSelectedId !== defaultSelectedId) {
+    setPrevDefaultSelectedId(defaultSelectedId);
+    setSelectedParticipantId(defaultSelectedId);
+  }
 
   const linkedParticipant = useMemo(
     () => participants.find((participant) => participant.id === linkedParticipantId) ?? null,

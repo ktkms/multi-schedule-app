@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
+import { useIsClient } from '@/hooks/useIsClient';
 import { useRouter } from 'next/navigation';
 import { z } from 'zod';
 import { ChevronLeft, ChevronRight, Sunrise, Sun, Moon, SunMoon } from 'lucide-react';
@@ -28,8 +29,7 @@ const presets: { label: string; icon: typeof Sun; range: DayInterval }[] = [
 
 /** 日付だけの作成を明示し、旧日時先行型とは別の保存境界へ送る。 */
 export default function DateFirstCreate() {
-  const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
+  const ready = useIsClient();
   const router = useRouter();
   const [step, setStep] = useState(1),
     [title, setTitle] = useState(''),

@@ -32,6 +32,7 @@ import {
 } from '@/lib/date-first-ui';
 import ConfirmationModal from '@/components/common/confirmation-modal';
 import TermsCheckbox from '@/components/terms/terms-checkbox';
+import { useIsClient } from '@/hooks/useIsClient';
 import DateFirstTimeGrid from './time-grid';
 
 import {
@@ -59,9 +60,8 @@ export default function DateFirstAnswerEditor({
   scheduleDraft?: Pick<DateFirstSyncPreview, 'days' | 'times'>;
 }) {
   const router = useRouter();
-  const [ready, setReady] = useState(false);
+  const ready = useIsClient();
   const [scheduleDismissed, setScheduleDismissed] = useState(false);
-  useEffect(() => setReady(true), []);
   const [baseline, setBaseline] = useState(initialAnswer),
     [name, setName] = useState(initialAnswer?.name ?? '');
   const [days, setDays] = useState(() => initialDays(data, initialAnswer));

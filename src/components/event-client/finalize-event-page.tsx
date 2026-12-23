@@ -128,9 +128,11 @@ export default function FinalizeEventPage({
     [dateOrderMap],
   );
 
-  useEffect(() => {
+  const [prevFinalizedDateIds, setPrevFinalizedDateIds] = useState(finalizedDateIds);
+  if (prevFinalizedDateIds !== finalizedDateIds) {
+    setPrevFinalizedDateIds(finalizedDateIds);
     setSelectedDateIds(sortDateIds(finalizedDateIds));
-  }, [finalizedDateIds, sortDateIds]);
+  }
 
   const dateMap = useMemo(
     () => new Map(eventDates.map((eventDate) => [eventDate.id, eventDate])),
@@ -160,10 +162,7 @@ export default function FinalizeEventPage({
     );
   }, [dateKeys]);
 
-  useEffect(() => {
-    if (weekAnchors.length === 0) return;
-    setWeekIndex((prev) => Math.min(prev, weekAnchors.length - 1));
-  }, [weekAnchors]);
+
 
   const visibleDates = useMemo(() => {
     if (weekAnchors.length === 0) return [] as string[];

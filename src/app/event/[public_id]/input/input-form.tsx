@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { submitAvailability } from '@/lib/actions';
 import Link from 'next/link';
@@ -33,18 +33,24 @@ export default function InputForm({
   mode,
 }: InputFormProps) {
   const router = useRouter();
-  const [participantName, setParticipantName] = useState('');
-  const [comment, setComment] = useState('');
-  const [availabilities, setAvailabilities] = useState<Record<string, boolean>>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const errorRef = useRef<HTMLDivElement | null>(null);
-
-  // エラー発生時に自動スクロール
-  useScrollToError(errorMessage, errorRef);
-
-  // 既存データがある場合は初期値を設定
-  useEffect(() => {
+  const buildDefaultAvailabilities = () =>
+    existingParticipant
+      ? existingParticipant.availabilities
+      : eventDates.reduce(
+          (acc, date) => {
+            acc[date.id] = false;
+            return acc;
+          },
+          {} as Record<string, boolean>,
+        );
+  const [participantName, setParticipantName] = useState(existingParticipant?.name ?? '');
+  const [comment, setComment] = useState(existingParticipant?.comment ?? '');
+  const [availabilities, setAvailabilities] = useState<Record<string, boolean>>(
+    buildDefaultAvailabilities,
+  );
+  const [prevSource, setPrevSource] = useState({ existingParticipant, eventDates });
+  if (prevSource.existingParticipant !== existingParticipant || prevSource.eventDates !== eventDates) {
+    setPrevSource({ existingParticipant, eventDates });
     if (existingParticipant) {
       setParticipantName(existingParticipant.name);
       setAvailabilities(existingParticipant.availabilities);
@@ -52,17 +58,15 @@ export default function InputForm({
         setComment(existingParticipant.comment);
       }
     } else {
-      // 新規の場合、全てのイベント日程をfalseで初期化
-      const initialAvailabilities = eventDates.reduce(
-        (acc, date) => {
-          acc[date.id] = false;
-          return acc;
-        },
-        {} as Record<string, boolean>,
-      );
-      setAvailabilities(initialAvailabilities);
+      setAvailabilities(buildDefaultAvailabilities());
     }
-  }, [existingParticipant, eventDates]);
+  }
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const errorRef = useRef<HTMLDivElement | null>(null);
+
+  // エラー発生時に自動スクロール
+  useScrollToError(errorMessage, errorRef);
 
   const handleAvailabilityChange = (dateId: string, isAvailable: boolean) => {
     setAvailabilities((prev) => ({

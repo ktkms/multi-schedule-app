@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTheme } from 'next-themes';
 import { getOptimizedDateDisplay } from './date-utils';
+import { useIsClient } from '@/hooks/useIsClient';
 
 import {
   buildCellShapeMap,
@@ -60,12 +61,7 @@ const HeatmapView: React.FC<HeatmapViewProps> = ({
     return prefersDarkColorScheme();
   }, [resolvedTheme]);
 
-  const [isDarkTheme, setIsDarkTheme] = useState<boolean | null>(getTheme);
-
-  // テーマ変更を監視
-  useEffect(() => {
-    setIsDarkTheme(getTheme());
-  }, [getTheme]);
+  const isDarkTheme = getTheme();
 
   // isDarkThemeがnullの場合はfalseをデフォルトとして使用（パレット生成用）
   const pastColumnPalette = useMemo(
@@ -84,13 +80,14 @@ const HeatmapView: React.FC<HeatmapViewProps> = ({
   // 初回描画時に「今日」の列へスクロールしたかどうか
   const scrolledToTodayRef = useRef(false);
 
-  // SSR/CSR不一致防止: 今日の日付（0時）をuseState+useEffectで管理
-  const [startOfToday, setStartOfToday] = useState<Date | null>(null);
-  useEffect(() => {
+  const isClient = useIsClient();
+  // SSR/CSR不一致防止: クライアントマウント後のみ今日の日付（0時）を算出する
+  const startOfToday = useMemo(() => {
+    if (!isClient) return null;
     const d = new Date();
     d.setHours(0, 0, 0, 0);
-    setStartOfToday(d);
-  }, []);
+    return d;
+  }, [isClient]);
 
   // 初期スクロール: 今日が範囲内なら左端に
   useEffect(() => {

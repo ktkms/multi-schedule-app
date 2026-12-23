@@ -1,17 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useTheme } from 'next-themes';
 import { Moon, Sun } from 'lucide-react';
+import { useIsClient } from '@/hooks/useIsClient';
 
 export default function ThemeSwitcher() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useIsClient();
   const { resolvedTheme, setTheme } = useTheme();
-
-  // useEffectはクライアントサイドでのみ実行
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   // ハイドレーションの問題を避けるため、マウント前はレンダリングしない
   if (!mounted) {

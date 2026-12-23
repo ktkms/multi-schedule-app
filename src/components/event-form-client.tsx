@@ -41,7 +41,6 @@ const parseTimeToMinutes = (time: string) => {
 export default function EventFormClient() {
   const [title, setTitle] = useState<string>('');
   const [description, setDescription] = useState<string>('');
-  const [timeSlots, setTimeSlots] = useState<TimeSlot[]>([]);
   const [autoSlots, setAutoSlots] = useState<TimeSlot[]>([]);
   const [manualSlots, setManualSlots] = useState<TimeSlot[]>([]);
   const [manualCandidateSlots, setManualCandidateSlots] = useState<TimeSlot[]>([]);
@@ -54,6 +53,10 @@ export default function EventFormClient() {
    * - "manual": カレンダーで手動選択
    */
   const [inputMode, setInputMode] = useState<InputMode>(null);
+  const timeSlots = useMemo(
+    () => (inputMode === 'auto' ? autoSlots : inputMode === 'manual' ? manualSlots : []),
+    [inputMode, autoSlots, manualSlots],
+  );
   const [currentStep, setCurrentStep] = useState<Step>(1);
   const [step2SubStep, setStep2SubStep] = useState<Step2SubStep>('mode');
   const [error, setError] = useState<string | null>(null);
@@ -90,18 +93,7 @@ export default function EventFormClient() {
     }
   };
 
-  // 入力方式変更時に表示するスロットを更新
-  useEffect(() => {
-    if (inputMode === 'auto') {
-      setTimeSlots(autoSlots);
-      return;
-    }
-    if (inputMode === 'manual') {
-      setTimeSlots(manualSlots);
-      return;
-    }
-    setTimeSlots([]);
-  }, [inputMode, autoSlots, manualSlots]);
+
 
   // エラー発生時に自動スクロール
   useScrollToError(error, errorRef);
@@ -363,7 +355,6 @@ export default function EventFormClient() {
         setManualSelectionSettingsKey(sharedSettingsKey);
       }
     }
-    setTimeSlots(newSlots);
   };
 
   const dateRangeSummary = useMemo(() => {

@@ -97,9 +97,11 @@ export default function EventDateAddSection({
   const manualOverrideRef = useRef(false);
   // エラー発生時に自動スクロール
   useScrollToError(addModalError, errorRef);
-  useEffect(() => {
+  const [prevAddMode, setPrevAddMode] = useState(addMode);
+  if (prevAddMode !== addMode) {
+    setPrevAddMode(addMode);
     setAddModalError(null);
-  }, [addMode]);
+  }
   const [showToast, setShowToast] = useState<{
     message: string;
     key: number;

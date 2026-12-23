@@ -191,18 +191,23 @@ export default function DateRangePicker({
     allowPastDates,
   ]);
 
-  useEffect(() => {
+  const [prevForcedIntervalUnit, setPrevForcedIntervalUnit] = useState(forcedIntervalUnit);
+  if (prevForcedIntervalUnit !== forcedIntervalUnit) {
+    setPrevForcedIntervalUnit(forcedIntervalUnit);
     if (forcedIntervalUnit) {
       setIntervalUnit(forcedIntervalUnit);
     }
-  }, [forcedIntervalUnit]);
-  useEffect(() => {
-    if (isIntervalLocked) {
+  }
+  const [prevIntervalFlags, setPrevIntervalFlags] = useState({ isIntervalLocked, isQuickInterval });
+  if (
+    prevIntervalFlags.isIntervalLocked !== isIntervalLocked ||
+    prevIntervalFlags.isQuickInterval !== isQuickInterval
+  ) {
+    setPrevIntervalFlags({ isIntervalLocked, isQuickInterval });
+    if (isIntervalLocked || !isQuickInterval) {
       setShowCustomSelect(true);
-      return;
     }
-    setShowCustomSelect((prev) => prev || !isQuickInterval);
-  }, [isIntervalLocked, isQuickInterval]);
+  }
 
   /**
    * 時間枠の長さ（分）を切り替えるハンドラ
