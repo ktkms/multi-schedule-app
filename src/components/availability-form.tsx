@@ -728,7 +728,7 @@ export default function AvailabilityForm({
     },
     [
       draftKey,
-      initialParticipant?.id,
+      initialParticipant,
       isAuthenticated,
       isNewMode,
       mode,

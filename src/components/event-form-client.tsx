@@ -334,16 +334,15 @@ export default function EventFormClient() {
         initialIntervalUnit: sharedSettings.intervalUnit,
       }
     : {};
-  const sharedSettingsKey = useMemo(() => {
-    if (!sharedSettings) return null;
-    return JSON.stringify({
-      startDate: sharedSettings.startDate?.toISOString() ?? null,
-      endDate: sharedSettings.endDate?.toISOString() ?? null,
-      defaultStartTime: sharedSettings.defaultStartTime,
-      defaultEndTime: sharedSettings.defaultEndTime,
-      intervalUnit: sharedSettings.intervalUnit,
-    });
-  }, [sharedSettings]);
+  const sharedSettingsKey = sharedSettings
+    ? JSON.stringify({
+        startDate: sharedSettings.startDate?.toISOString() ?? null,
+        endDate: sharedSettings.endDate?.toISOString() ?? null,
+        defaultStartTime: sharedSettings.defaultStartTime,
+        defaultEndTime: sharedSettings.defaultEndTime,
+        intervalUnit: sharedSettings.intervalUnit,
+      })
+    : null;
 
   const handleTimeSlotsChange = (newSlots: TimeSlot[]) => {
     if (inputMode === 'auto') {
