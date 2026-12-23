@@ -53,7 +53,7 @@ export interface McpPromptExample {
 }
 
 /** MCP サーバーの公開エンドポイントURL */
-export const MCP_ENDPOINT_URL = `${siteConfig.url}/mcp`;
+export const MCP_ENDPOINT_URL = new URL('/mcp', siteConfig.url).href;
 
 /** 目次に表示する MCP セクションの1行説明 */
 export const MCP_NAV_DESCRIPTION = 'OAuth接続手順、安全境界、AIに設定や使い方を聞くプロンプト例';

@@ -78,7 +78,8 @@ describe('updates・features データ定義と更新ガード', () => {
       }
     });
 
-    expect(MCP_ENDPOINT_URL).toMatch(/\/mcp$/);
+    expect(MCP_ENDPOINT_URL).toMatch(/^https?:\/\/[^/]+\/mcp$/);
+    expect(new URL(MCP_ENDPOINT_URL).pathname).toBe('/mcp');
     expect(MCP_NAV_DESCRIPTION.length).toBeLessThanOrEqual(
       FEATURE_CONTENT_LIMITS.navDescriptionMaxLength,
     );

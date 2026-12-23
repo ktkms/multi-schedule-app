@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: `機能一覧 | ${siteConfig.name.full}`,
     description: `${siteConfig.name.full}の主な機能と外部AI連携（MCP）の使い方・プロンプト例をまとめています。`,
-    url: `${siteConfig.url}/features`,
+    url: new URL('/features', siteConfig.url).href,
     images: [BRAND_OG_IMAGE],
   },
 };

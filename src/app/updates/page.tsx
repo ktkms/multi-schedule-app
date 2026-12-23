@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: `更新履歴 | ${siteConfig.name.full}`,
     description: `${siteConfig.name.full}の新機能や主な改善の更新履歴を新しい順にまとめています。`,
-    url: `${siteConfig.url}/updates`,
+    url: new URL('/updates', siteConfig.url).href,
     images: [BRAND_OG_IMAGE],
   },
 };
