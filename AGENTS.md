@@ -17,6 +17,7 @@
 - 機能仕様は`specifications/`、設計判断は`docs/architecture/`、変更履歴は`docs/CHANGELOG.md`を参照する。
 - 仕様、ユーザー体験、アーキテクチャ、データモデル、セキュリティ、運用方法に意味のある変更がある場合は関連文書を更新する。
 - 機能追加、破壊的変更、利用者に見える重要な変更は`docs/CHANGELOG.md`へ追記する。
+- ユーザーに案内すべき新機能・主要改善をリリースする場合は、`src/lib/updates.ts`（`/updates`とトップページの最新お知らせ）および必要に応じて`src/lib/features.ts`（`/features`の機能一覧・MCPガイド）も更新する。掲載基準と文字数上限（`UPDATE_CONTENT_LIMITS` / `FEATURE_CONTENT_LIMITS`）を守り、`src/lib/__tests__/updates.test.ts`で検証する。タイトル直下の重複説明や英語アイブロウは置かない。
 - セットアップ、必要環境、開発コマンド、導入手順を変更した場合は`README.md`を更新する。
 - 既存仕様内の軽微なUI調整、内部リファクタリング、小規模なバグ修正だけを理由に、新しいarchitecture文書を作らない。
 - 公開API、複雑な業務ルール、型だけでは意図が分からない処理には日本語JSDocを付ける。TypeScriptの型を説明文で重複させない。

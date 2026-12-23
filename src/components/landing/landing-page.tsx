@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
+  ArrowRight,
   BriefcaseBusiness,
   CalendarCheck2,
   CalendarPlus,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react';
 import Card from '@/components/layout/Card';
 import LandingActivitySection from '@/components/landing/landing-activity-section';
+import { formatUpdateDate, getLatestUpdate } from '@/lib/updates';
 
 type IconItem = {
   icon: LucideIcon;
@@ -251,8 +253,31 @@ function StepCard({ step, index }: { step: TextItem; index: number }) {
 }
 
 export default function LandingPage() {
+  const latestUpdate = getLatestUpdate();
+
   return (
     <>
+      {latestUpdate && (
+        <div className="border-base-300 bg-base-100 border-b px-4 py-3">
+          <div className="container mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 text-sm">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span className="text-primary font-semibold">最新の更新</span>
+              <time dateTime={latestUpdate.date} className="text-base-content/60 text-xs">
+                {formatUpdateDate(latestUpdate.date)}
+              </time>
+              <span className="text-base-content/85">{latestUpdate.title}</span>
+            </div>
+            <Link
+              href={`/updates#${latestUpdate.id}`}
+              className="text-primary inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline"
+            >
+              詳しく見る
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+          </div>
+        </div>
+      )}
+
       <section id="concept" className="border-base-300 bg-base-100 border-b px-4 py-16">
         <div className="container mx-auto max-w-6xl">
           <div className="grid gap-10 lg:grid-cols-[0.92fr_1.08fr] lg:items-start">
@@ -295,6 +320,15 @@ export default function LandingPage() {
             {values.map((item) => (
               <IconCard key={item.title} item={item} />
             ))}
+          </div>
+          <div className="mt-6 flex justify-end">
+            <Link
+              href="/features"
+              className="text-primary inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
+            >
+              すべての機能と外部AI連携（MCP）を見る
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
           </div>
         </div>
       </section>

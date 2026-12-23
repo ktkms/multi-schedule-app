@@ -36,6 +36,16 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/features" className="hover:text-primary transition">
+                  機能一覧
+                </Link>
+              </li>
+              <li>
+                <Link href="/updates" className="hover:text-primary transition">
+                  更新履歴
+                </Link>
+              </li>
+              <li>
                 <Link href="/terms" className="hover:text-primary transition">
                   利用規約
                 </Link>
