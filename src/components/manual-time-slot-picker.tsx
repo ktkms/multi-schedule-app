@@ -187,11 +187,7 @@ export default function ManualTimeSlotPicker({
     return anchors;
   }, [dateKeys]);
   const [weekIndex, setWeekIndex] = useState(0);
-  // weekAnchorsの長さに応じて現在のindexをクランプ
-  useEffect(() => {
-    if (weekAnchors.length === 0) return;
-    setWeekIndex((idx) => Math.min(idx, weekAnchors.length - 1));
-  }, [weekAnchors]);
+
   const timeKeys = useMemo(
     () => Array.from(new Set(allSlots.map((s) => `${s.startTime}-${s.endTime}`))).sort(),
     [allSlots],

@@ -26,36 +26,56 @@ export default async function AnswerCompleteRoutePage({
   } = await searchParams;
   const session = await getAuthSession();
 
+  let event: Awaited<ReturnType<typeof getEvent>> | null = null;
+  let dateFirstData: Awaited<ReturnType<typeof readDateFirstEvent>> = null;
+  let linkedParticipantId: string | null = null;
+
   try {
-    const event = await getEvent(publicId);
+    event = await getEvent(publicId);
     await touchEventLastAccessedIfStale(publicId);
     if (event.scheduling_mode === 'date_first') {
-      const data = await readDateFirstEvent(publicId);
-      if (!data || !participantId || !data.participants.some((p) => p.id === participantId))
-        redirect(`/event/${publicId}`);
-      const linked = session?.user?.id ? await getMyLinkedParticipantIdForEvent(event.id) : null;
-      return (
-        <DateFirstComplete
-          data={data}
-          participantId={participantId}
-          linkedParticipantId={linked}
-          signedIn={Boolean(session?.user?.id)}
-          kind={kind === 'times' ? 'times' : 'days'}
-        />
-      );
+      dateFirstData = await readDateFirstEvent(publicId);
+      if (dateFirstData && participantId && dateFirstData.participants.some((p) => p.id === participantId)) {
+        linkedParticipantId = session?.user?.id
+          ? await getMyLinkedParticipantIdForEvent(event.id)
+          : null;
+      }
     }
-
-    return (
-      <AnswerCompletePage
-        eventId={event.id}
-        publicToken={publicId}
-        participantId={participantId}
-        isAuthenticated={Boolean(session?.user?.id)}
-        syncWarning={syncWarning === 'partial' ? 'partial' : null}
-      />
-    );
   } catch (error) {
     console.error('回答完了ページの初期化エラー:', error);
     redirect(`/event/${publicId}`);
   }
+
+  if (!event) {
+    redirect(`/event/${publicId}`);
+  }
+
+  if (event.scheduling_mode === 'date_first') {
+    if (
+      !dateFirstData ||
+      !participantId ||
+      !dateFirstData.participants.some((p) => p.id === participantId)
+    ) {
+      redirect(`/event/${publicId}`);
+    }
+    return (
+      <DateFirstComplete
+        data={dateFirstData}
+        participantId={participantId}
+        linkedParticipantId={linkedParticipantId}
+        signedIn={Boolean(session?.user?.id)}
+        kind={kind === 'times' ? 'times' : 'days'}
+      />
+    );
+  }
+
+  return (
+    <AnswerCompletePage
+      eventId={event.id}
+      publicToken={publicId}
+      participantId={participantId}
+      isAuthenticated={Boolean(session?.user?.id)}
+      syncWarning={syncWarning === 'partial' ? 'partial' : null}
+    />
+  );
 }

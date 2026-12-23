@@ -1,7 +1,8 @@
 'use client';
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
+import { useIsClient } from '@/hooks/useIsClient';
 import { useRouter } from 'next/navigation';
 import { saveDateFirst } from '@/lib/date-first-actions';
 import { type DateFirstEvent, formatDayMinute } from '@/lib/date-first-schema';
@@ -20,8 +21,7 @@ export function DateFirstFinalization({ data }: { data: DateFirstEvent }) {
   const visibleDays = data.days.slice(page * pageSize, (page + 1) * pageSize);
   const [openTimes, setOpenTimes] = useState<string[]>([]);
   const compact = data.slots.length > 12;
-  const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
+  const ready = useIsClient();
   const router = useRouter();
   const [days, setDays] = useState(data.days.filter((d) => d.confirmed).map((d) => d.id)),
     [draftTimes, setTimes] = useState(data.slots.filter((s) => s.finalized).map((s) => s.id));

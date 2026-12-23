@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import InApp from 'detect-inapp';
+import { useIsClient } from '@/hooks/useIsClient';
 
 // ロギング用（将来はGA等に差し替え可）
 function logEvent(event: string, detail?: unknown) {
@@ -9,14 +10,13 @@ function logEvent(event: string, detail?: unknown) {
 }
 
 export default function ExternalBrowserBanner() {
-  const [showBanner, setShowBanner] = useState(false);
-  const [isClient, setIsClient] = useState(false);
-  const [browser, setBrowser] = useState<string>('');
-  const [isAndroid, setIsAndroid] = useState(false);
+  const isClient = useIsClient();
   const [copyMsg, setCopyMsg] = useState<string | null>(null);
-
-  useEffect(() => {
-    setIsClient(true);
+  const [dismissed, setDismissed] = useState(false);
+  const envInfo = useMemo(() => {
+    if (!isClient) {
+      return { showBanner: false, browser: '', rawBrowser: '', isAndroid: false };
+    }
     const ua = navigator.userAgent || '';
     const inapp = new InApp(ua);
     const isLine = inapp.isInApp && inapp.browser === 'line';
@@ -25,26 +25,28 @@ export default function ExternalBrowserBanner() {
     const isTikTok = inapp.isInApp && inapp.browser === 'tiktok';
     // Twitter/Xはdetect-inappのbrowser名が"twitter"または"x"
     const isTwitter = inapp.isInApp && (inapp.browser === 'twitter' || inapp.browser === 'x');
-    const isTarget = isLine || isInstagram || isFacebook || isTikTok || isTwitter;
-    setBrowser(
-      isLine
-        ? 'line'
-        : isInstagram
-          ? 'instagram'
-          : isFacebook
-            ? 'facebook'
-            : isTikTok
-              ? 'tiktok'
-              : isTwitter
-                ? 'twitter'
-                : '',
-    );
-    setIsAndroid(/Android/i.test(ua));
-    if (isTarget) {
-      setShowBanner(true);
-      logEvent('show', { browser: inapp.browser });
+    const showBanner = isLine || isInstagram || isFacebook || isTikTok || isTwitter;
+    const browser = isLine
+      ? 'line'
+      : isInstagram
+        ? 'instagram'
+        : isFacebook
+          ? 'facebook'
+          : isTikTok
+            ? 'tiktok'
+            : isTwitter
+              ? 'twitter'
+              : '';
+    return { showBanner, browser, rawBrowser: inapp.browser, isAndroid: /Android/i.test(ua) };
+  }, [isClient]);
+  const { browser, rawBrowser, isAndroid } = envInfo;
+  const showBanner = envInfo.showBanner && !dismissed;
+
+  useEffect(() => {
+    if (showBanner) {
+      logEvent('show', { browser: rawBrowser });
     }
-  }, []);
+  }, [showBanner, rawBrowser]);
 
   if (!isClient || !showBanner) return null;
 
@@ -159,7 +161,7 @@ export default function ExternalBrowserBanner() {
         {/* 閉じるボタン */}
         <button
           onClick={() => {
-            setShowBanner(false);
+            setDismissed(true);
             logEvent('close', { browser });
           }}
           className="btn btn-ghost btn-sm absolute right-2 top-2"

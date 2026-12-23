@@ -1,5 +1,6 @@
 'use client';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useId, useState } from 'react';
+import { useIsClient } from '@/hooks/useIsClient';
 import { Share2 } from 'lucide-react';
 import ShareEventButton from './share-event-button';
 import ConfirmationModal from './common/confirmation-modal';
@@ -35,38 +36,27 @@ export default function ShareAvailableDatesButton({
   const [durationMinutes, setDurationMinutes] = useState(0);
   const [requiredIds, setRequiredIds] = useState<string[]>([]);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-  const [shareUrl, setShareUrl] = useState('');
+  const isClient = useIsClient();
+  const shareUrl = isClient ? `${window.location.origin}/event/${publicToken}` : '';
   const minCount = Number(minCountInput);
   const validCount = Number.isInteger(minCount) && minCount >= 1 && minCount <= participants.length;
   const requiredParticipants = participants.filter(({ id }) => requiredIds.includes(id));
-  const result = useMemo(() => {
-    const options = {
-      durationMinutes,
-      requiredParticipantIds: participants
-        .filter(({ id }) => requiredIds.includes(id))
-        .map(({ id }) => id),
-    };
-    if (daySchedule)
-      return buildAvailableDaysMessage(
+  const shareOptions = {
+    durationMinutes,
+    requiredParticipantIds: requiredParticipants.map(({ id }) => id),
+  };
+  const result = daySchedule
+    ? buildAvailableDaysMessage(
         daySchedule,
         availabilities,
         minCount,
-        options.requiredParticipantIds,
-      );
-    return {
-      message: buildAvailableDatesMessage(eventDates, availabilities, minCount, options),
-      hasCandidates:
-        findAvailableDateRanges(eventDates, availabilities, minCount, options).length > 0,
-    };
-  }, [
-    daySchedule,
-    eventDates,
-    availabilities,
-    minCount,
-    durationMinutes,
-    participants,
-    requiredIds,
-  ]);
+        shareOptions.requiredParticipantIds,
+      )
+    : {
+        message: buildAvailableDatesMessage(eventDates, availabilities, minCount, shareOptions),
+        hasCandidates:
+          findAvailableDateRanges(eventDates, availabilities, minCount, shareOptions).length > 0,
+      };
   const requiredLabel = requiredParticipants.length
     ? `\n必須参加者: ${requiredParticipants.map(({ name }) => name).join('、')}`
     : '';
@@ -76,10 +66,6 @@ export default function ShareAvailableDatesButton({
       参加人数は1〜{participants.length}の整数で指定してください。
     </p>
   );
-
-  useEffect(() => {
-    setShareUrl(`${window.location.origin}/event/${publicToken}`);
-  }, [publicToken]);
 
   return (
     <div data-testid="available-dates-share">

@@ -89,9 +89,11 @@ export default function EventFormSection({
     }
   }, [status]);
 
-  useEffect(() => {
+  const [prevMyParticipantId, setPrevMyParticipantId] = useState(myParticipantId);
+  if (prevMyParticipantId !== myParticipantId) {
+    setPrevMyParticipantId(myParticipantId);
     setLinkedParticipantId(myParticipantId);
-  }, [myParticipantId]);
+  }
 
   return (
     <>

@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
+import { useIsClient } from '@/hooks/useIsClient';
 import { saveDateFirst } from '@/lib/date-first-actions';
 import { type DateFirstEvent, formatDayMinute } from '@/lib/date-first-schema';
 import {
@@ -16,8 +17,7 @@ import DateFirstTimeInput from './time-input';
 
 /** 候補の構造変更を回答保存から分け、解除される確定日時を同じ確認で提示する。 */
 export function DateFirstConfiguration({ data }: { data: DateFirstEvent }) {
-  const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
+  const ready = useIsClient();
   const [days, setDays] = useState<string[]>([]),
     [targets, setTargets] = useState(data.days.filter((d) => d.target).map((d) => d.id));
   const [dayId, setDayId] = useState(data.days.find((d) => d.target)?.id ?? data.days[0]?.id ?? '');

@@ -19,11 +19,18 @@ export default async function SyncReviewRoutePage({ params, searchParams }: Sync
     redirect(`/event/${publicId}`);
   }
 
+  let currentEventId: string | null = null;
+  let dateFirstTargets: Array<{
+    data: NonNullable<Awaited<ReturnType<typeof readDateFirstEvent>>>;
+    participantId: string;
+  }> = [];
+
   try {
     const event = await getEvent(publicId);
+    currentEventId = event.id;
     await touchEventLastAccessedIfStale(publicId);
     const previews = await readDateFirstUserPreviews(session.user.id);
-    const dateFirstTargets = (
+    dateFirstTargets = (
       await Promise.all(
         previews
           .filter((p) => p.eventId !== event.id)
@@ -35,16 +42,21 @@ export default async function SyncReviewRoutePage({ params, searchParams }: Sync
           }),
       )
     ).filter((item): item is NonNullable<typeof item> => item !== null);
-    return (
-      <SyncReviewPage
-        dateFirstTargets={dateFirstTargets}
-        publicToken={publicId}
-        currentEventId={event.id}
-        syncWarning={syncWarning === 'partial' ? 'partial' : null}
-      />
-    );
   } catch (error) {
     console.error('同期確認ページの初期化エラー:', error);
     redirect(`/event/${publicId}`);
   }
+
+  if (!currentEventId) {
+    redirect(`/event/${publicId}`);
+  }
+
+  return (
+    <SyncReviewPage
+      dateFirstTargets={dateFirstTargets}
+      publicToken={publicId}
+      currentEventId={currentEventId}
+      syncWarning={syncWarning === 'partial' ? 'partial' : null}
+    />
+  );
 }
