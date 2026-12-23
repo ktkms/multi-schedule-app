@@ -17,10 +17,3 @@ export const createSupabaseAdmin = (): SupabaseClient<Database> => {
     },
   });
 };
-
-/**
- * 旧来の公開フロー向けサーバー専用クライアント。
- * 匿名キーによるDB直接アクセスを廃止し、サーバー内でのみservice_roleを使う。
- * 呼び出し元との互換性のため関数名は維持する。
- */
-export const createSupabaseClient = (): SupabaseClient<Database> => createSupabaseAdmin();

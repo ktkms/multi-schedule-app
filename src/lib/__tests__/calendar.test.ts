@@ -7,10 +7,10 @@ if (!HTMLFormElement.prototype.requestSubmit) {
 
 import { NextRequest } from 'next/server';
 import { generateGoogleCalendarUrl } from '../utils';
-import { createSupabaseClient } from '@/lib/supabase';
+import { createSupabaseAdmin } from '@/lib/supabase';
 
 jest.mock('@/lib/supabase');
-const mockedCreateSupabaseClient = createSupabaseClient as jest.Mock;
+const mockedCreateSupabaseAdmin = createSupabaseAdmin as jest.Mock;
 
 // Jest環境用の簡易Responseクラスをグローバル定義
 if (typeof global.Response === 'undefined') {
@@ -174,7 +174,7 @@ describe('/api/calendar/[event_id]/route.ts', () => {
           }),
         ),
       });
-    mockedCreateSupabaseClient.mockReturnValue({ from: fromMock });
+    mockedCreateSupabaseAdmin.mockReturnValue({ from: fromMock });
 
     const { GET: calendarGET } = await import('@/app/api/calendar/[event_id]/route');
     const res = await calendarGET(createRequest('http://localhost/api/calendar/eid'), {
@@ -235,7 +235,7 @@ describe('/api/calendar/[event_id]/route.ts', () => {
           }),
         ),
       });
-    mockedCreateSupabaseClient.mockReturnValue({ from: fromMock });
+    mockedCreateSupabaseAdmin.mockReturnValue({ from: fromMock });
 
     const { GET: calendarGET } = await import('@/app/api/calendar/[event_id]/route');
     const res = await calendarGET(
@@ -361,7 +361,7 @@ describe('calendar-export / /api/calendar/ics/[eventId]/route.ts', () => {
           }),
         ),
       });
-    mockedCreateSupabaseClient.mockReturnValue({ from: fromMock });
+    mockedCreateSupabaseAdmin.mockReturnValue({ from: fromMock });
 
     const { GET: icsGET } = await import('@/app/api/calendar/ics/[eventId]/route');
     const res = await icsGET(

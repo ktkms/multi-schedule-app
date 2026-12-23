@@ -20,26 +20,20 @@ describe('supabase.ts', () => {
     expect(() => createSupabaseAdmin()).toThrow();
   });
 
-  it('adminクライアントを生成する', async () => {
-    process.env.SUPABASE_URL = 'https://example.supabase.co';
-    process.env.SUPABASE_SERVICE_ROLE_KEY = 'service';
-    const { createSupabaseAdmin } = await import('../supabase');
-    const client = createSupabaseAdmin();
-    expect(client).toEqual({ client: true });
-  });
-
-  it('公開フロー用クライアントもサーバー権限で生成する', async () => {
+  it('adminクライアントを匿名キー不要・サーバー権限で生成する', async () => {
     process.env.SUPABASE_URL = 'https://example.supabase.co';
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'service';
     delete process.env.SUPABASE_ANON_KEY;
-    const { createSupabaseClient } = await import('../supabase');
+    const { createSupabaseAdmin } = await import('../supabase');
     const { createClient } = await import('@supabase/supabase-js');
-    const client = createSupabaseClient();
+    const client = createSupabaseAdmin();
     expect(client).toEqual({ client: true });
     expect(createClient).toHaveBeenCalledWith(
       'https://example.supabase.co',
       'service',
-      expect.objectContaining({ auth: expect.objectContaining({ persistSession: false }) }),
+      expect.objectContaining({
+        auth: expect.objectContaining({ persistSession: false, autoRefreshToken: false }),
+      }),
     );
   });
 });

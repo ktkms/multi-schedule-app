@@ -1,7 +1,7 @@
 'use server';
-import { createSupabaseAdmin, createSupabaseClient } from './supabase';
+import { createSupabaseAdmin } from './supabase';
 import { EventFetchError, EventNotFoundError } from './errors';
-import { fetchAllPaginatedWithOrder, SupabaseQueryInterface } from './utils';
+import { fetchAllPaginatedWithOrder } from './supabase-pagination';
 import type { Database } from './database.types';
 import { randomUUID } from 'crypto';
 import { generatePublicToken } from './token';
@@ -333,7 +333,7 @@ export async function getParticipantById(participantId: string, eventId: string)
       .eq('participant_id', participantId)
       .eq('event_id', eventId);
     availabilities = await fetchAllPaginatedWithOrder(
-      query as unknown as SupabaseQueryInterface,
+      query,
       'created_at',
     );
   } catch (error) {
@@ -474,7 +474,7 @@ export async function getParticipants(
 
     const participants = await fetchAllPaginatedWithOrder<
       Database['public']['Tables']['participants']['Row']
-    >(query as unknown as SupabaseQueryInterface, 'created_at', {
+    >(query, 'created_at', {
       ascending: true,
     });
     return participants.map(redactCreationRequest);
@@ -496,7 +496,7 @@ export async function getAvailabilities(
     const query = supabase.from('availabilities').select('*').eq('event_id', eventId);
 
     return await fetchAllPaginatedWithOrder<Database['public']['Tables']['availabilities']['Row']>(
-      query as unknown as SupabaseQueryInterface,
+      query,
       'created_at',
       {
         ascending: true,
@@ -518,7 +518,7 @@ export async function getFinalizedDateIds(eventId: string, finalDateId: string |
   try {
     const query = supabase.from('finalized_dates').select('event_date_id').eq('event_id', eventId);
     data = await fetchAllPaginatedWithOrder(
-      query as unknown as SupabaseQueryInterface,
+      query,
       'created_at',
     );
   } catch (error) {
@@ -898,7 +898,7 @@ export async function getEventInfoFromUrl(eventUrl: string) {
       return { success: false, message: '無効なイベントURLまたはトークンです' };
     }
 
-    const supabase = createSupabaseClient();
+    const supabase = createSupabaseAdmin();
 
     const { data: event, error: eventError } = await supabase
       .from('events')
@@ -919,7 +919,7 @@ export async function getEventInfoFromUrl(eventUrl: string) {
       id: string;
       start_time: string;
       end_time: string;
-    }>(eventDatesQuery as unknown as SupabaseQueryInterface, 'start_time');
+    }>(eventDatesQuery, 'start_time');
 
     return {
       success: true,
@@ -954,7 +954,7 @@ export async function copyAvailabilityBetweenEvents(
       return sourceResult;
     }
 
-    const supabase = createSupabaseClient();
+    const supabase = createSupabaseAdmin();
 
     const { data: targetEvent, error: targetEventError } = await supabase
       .from('events')
@@ -975,7 +975,7 @@ export async function copyAvailabilityBetweenEvents(
       id: string;
       start_time: string;
       end_time: string;
-    }>(targetDatesQuery as unknown as SupabaseQueryInterface, 'start_time');
+    }>(targetDatesQuery, 'start_time');
 
     if (targetDates.length === 0) {
       return { success: false, message: 'コピー先の日程情報が取得できません' };
@@ -1008,7 +1008,7 @@ export async function copyAvailabilityBetweenEvents(
       event_date_id: string;
       availability: boolean;
       event_date: { start_time: string; end_time: string } | null;
-    }>(sourceAvailabilitiesQuery as unknown as SupabaseQueryInterface, 'created_at');
+    }>(sourceAvailabilitiesQuery, 'created_at');
 
     if (sourceAvailabilities.length === 0) {
       return {
@@ -1430,7 +1430,7 @@ export async function checkParticipantExists(eventId: string, name: string) {
     if (!eventId || !name.trim()) {
       return { exists: false };
     }
-    const supabase = createSupabaseClient();
+    const supabase = createSupabaseAdmin();
     const { data, error } = await supabase
       .from('participants')
       .select('id')

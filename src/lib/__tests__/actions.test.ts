@@ -7,7 +7,7 @@ import {
 } from '@/lib/actions';
 import { getAuthSession } from '@/lib/auth';
 import { syncUserAvailabilities, upsertUserEventLink } from '@/lib/schedule-actions';
-import { createSupabaseAdmin, createSupabaseClient } from '../supabase';
+import { createSupabaseAdmin } from '../supabase';
 
 jest.mock('../supabase');
 jest.mock('@/lib/auth', () => ({
@@ -20,13 +20,11 @@ jest.mock('@/lib/schedule-actions', () => ({
   upsertUserScheduleBlocks: jest.fn(() => Promise.resolve()),
 }));
 const mockedCreateSupabaseAdmin = createSupabaseAdmin as jest.Mock;
-const mockedCreateSupabaseClient = createSupabaseClient as jest.Mock;
 const mockedGetAuthSession = getAuthSession as jest.Mock;
 const mockedSyncUserAvailabilities = syncUserAvailabilities as jest.Mock;
 const mockedUpsertUserEventLink = upsertUserEventLink as jest.Mock;
 
 jest.mock('@/lib/supabase', () => ({
-  createSupabaseClient: jest.fn(() => ({ from: jest.fn() })),
   createSupabaseAdmin: jest.fn(() => ({ from: jest.fn() })),
 }));
 
@@ -89,10 +87,6 @@ describe('createEvent', () => {
           error: null,
         }),
       ),
-    }));
-    mockedCreateSupabaseClient.mockImplementation(() => ({
-      from: (_table: string) => createSupabaseChainMock(),
-      rpc: jest.fn(() => Promise.resolve({ data: null, error: null })),
     }));
   });
 
@@ -259,10 +253,6 @@ describe('submitAvailability', () => {
     mockedCreateSupabaseAdmin.mockImplementation(() => ({
       from: (_table: string) => createSupabaseChainMock({ data: [], error: null }),
       rpc: rpcMock,
-    }));
-    mockedCreateSupabaseClient.mockImplementation(() => ({
-      from: (_table: string) => createSupabaseChainMock(),
-      rpc: jest.fn(() => Promise.resolve({ data: null, error: null })),
     }));
   });
 
@@ -447,10 +437,6 @@ describe('finalizeEvent', () => {
       },
       rpc: jest.fn(() => Promise.resolve({ data: null, error: null })),
     }));
-    mockedCreateSupabaseClient.mockImplementation(() => ({
-      from: (_table: string) => createSupabaseChainMock(),
-      rpc: jest.fn(() => Promise.resolve({ data: null, error: null })),
-    }));
   });
 
   it('必須パラメータ不足時はエラー', async () => {
@@ -538,7 +524,7 @@ describe('finalizeEvent', () => {
 
   // finalizeEventの正常系も個別にチェーンを上書き
   it('正常な入力で日程が確定できる', async () => {
-    mockedCreateSupabaseClient.mockImplementation(() => ({
+    mockedCreateSupabaseAdmin.mockImplementation(() => ({
       from: (table: string) => {
         if (table === 'events') {
           return {
